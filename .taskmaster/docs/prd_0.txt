@@ -1,0 +1,207 @@
+Of course. Let's draft the PRD for the lean Go monolith. This approach emphasizes extreme simplicity, performance, and operational ease by compiling the entire application—backend, frontend, and all—into a single native binary.
+
+This PRD is the blueprint for that vision.
+
+Product Requirements Document (PRD): MDS Portal - Lean Go Monolith Edition
+
+Version: 1.0
+Status: Proposed
+Author: Gemini AI
+Date: August 7, 2025
+
+1. Overview
+1.1. Project Summary
+
+This project is to build a hyper-lean, high-performance, and secure utility for users to check their Medicare plan application status. The application will be a single, statically-compiled native binary built using the Go programming language. It will serve a minimal vanilla JavaScript frontend directly embedded into the executable. The application will use Go's standard library for web serving and its native SQLite driver for persistent status history logging, with HubSpot as the source of truth for user data.
+
+1.2. Guiding Principles & Objectives
+
+Radical Simplicity: The primary goal is to produce a single deployable file. All logic, assets, and dependencies will be compiled into one executable via go build.
+
+Extreme Performance & Efficiency: Leverage Go's compiled native code, efficient goroutines, and low-level control to achieve minimal resource usage (CPU, memory) and sub-10ms API response times.
+
+Correctness and Security: Utilize Go's static typing to prevent common errors. Rely on the standard library's battle-tested crypto and HTTP packages.
+
+Zero External Runtime Dependencies: The final binary will run on a minimal scratch or distroless Docker image without needing an installed Go toolchain or any other runtime.
+
+Ephemeral Authentication: No user accounts. Authentication is granted ephemerally for a single interaction via a short-lived key, maximizing security and minimizing complexity.
+
+2. User & System Flow
+
+The user journey is a direct, linear, and stateless interaction.
+
+Webhook Trigger (System): A HubSpot webhook on supplemental_plan_status change hits a POST /webhook/hubspot endpoint. The Go backend validates the HMAC-SHA256 signature, generates a unique encrypted link containing the contactId, and updates the contact in HubSpot.
+
+Initial Access (User): The user clicks the link, loading a static HTML page served directly from the embedded assets within the Go binary.
+
+Identity Verification (User & System):
+
+The frontend JS sends the encrypted token (from the URL), user's Zip Code, and Date of Birth to POST /api/verify.
+
+The Go handler decrypts the token, queries HubSpot for the contact's real data, and performs a timing-safe comparison.
+
+If valid, it generates a 15-minute Session Key (a high-entropy random string).
+
+This key is stored in the embedded SQLite database with the contactId and an expiry timestamp.
+
+The key is returned to the frontend.
+
+Status Retrieval (User & System):
+
+The frontend uses the Session Key to make a request to GET /api/status with an X-Session-Key header.
+
+The Go backend validates the key against its SQLite store.
+
+If valid, it fetches the latest status from HubSpot, compares it to its local history log, inserts a new record if the status changed, and returns the full history from SQLite.
+
+Display & Expiration:
+
+The frontend displays the status information.
+
+The Session Key becomes invalid after 15 minutes. The user must use their original link to re-verify for new updates.
+
+3. Functional Requirements
+3.1. Backend (Go)
+
+Server: A single Go application using the standard net/http library to handle all routing.
+
+API Endpoints:
+
+POST /webhook/hubspot: Handles HubSpot webhooks.
+
+POST /api/verify: Validates user identity and issues a Session Key.
+
+GET /api/status: Returns status/history for a valid Session Key.
+
+Frontend Serving:
+
+All frontend assets (HTML, CSS, JS) will be stored in a ./static directory.
+
+These assets will be embedded into the Go binary at compile time using the //go:embed directive and served directly from memory.
+
+Database (Embedded SQLite):
+
+Utilize the standard database/sql package with the mattn/go-sqlite3 driver.
+
+Table status_history (id INTEGER PRIMARY KEY, contact_id TEXT, status TEXT, timestamp INTEGER).
+
+Table session_keys (key TEXT PRIMARY KEY, contact_id TEXT, expires_at INTEGER).
+
+All queries must be executed via prepared statements to prevent SQL injection.
+
+Security:
+
+Standard crypto/aes and crypto/cipher packages for link token encryption.
+
+Standard crypto/hmac and crypto/subtle for timing-safe signature validation.
+
+3.2. Frontend (Static HTML, Vanilla JS, CSS)
+
+A minimal static/index.html file that serves as the entire single-page application.
+
+A single dependency-free static/app.js file to handle all client-side logic:
+
+Parsing the token from the URL.
+
+Submitting the verification form.
+
+Receiving the Session Key.
+
+Fetching and rendering the status history.
+
+Displaying user-friendly feedback and error messages.
+
+There will be no frontend build step, package manager, or framework.
+
+4. Non-Functional Requirements
+
+Performance:
+
+Final compiled binary size must be under 20MB.
+
+P99 API response time < 10ms (excluding external API latency).
+
+Application memory usage at idle < 30MB.
+
+Security:
+
+All secrets (HubSpot API keys, encryption key) loaded from environment variables only.
+
+Use of Go's static typing to catch errors at compile time.
+
+Strict input validation on all API handlers.
+
+Reliability:
+
+The application must be deployable as a single, self-contained binary. This is a primary architectural goal.
+
+The application should handle external API failures gracefully.
+
+Maintainability:
+
+A clean Go project structure with packages for database, handlers, crypto, etc.
+
+A single go.mod file with minimal external dependencies.
+
+5. Technical Architecture
+
+Language: Go (latest stable version)
+
+Web Serving: Go standard net/http package.
+
+Database: Embedded SQLite via database/sql + mattn/go-sqlite3.
+
+Frontend: Vanilla JS/CSS/HTML embedded in the binary via embed package.
+
+Deployment: A multi-stage Dockerfile that compiles the Go binary and copies it into a minimal scratch or distroless final image. Hosted on Fly.io with a persistent volume.
+
+6. Scope
+6.1. In Scope (MVP for 1-Day Target)
+
+The complete, simplified user flow from Section 2.
+
+Two SQLite tables (status_history, session_keys).
+
+A single, static frontend served from the embedded file system.
+
+A single, unified Go backend process.
+
+A minimal, secure Dockerfile for deployment.
+
+6.2. Out of Scope
+
+One-Time Passwords (OTP): Removed to achieve leanness.
+
+JWTs & Persistent Sessions: Replaced by the ephemeral Session Key.
+
+Frontend Frameworks: An unnecessary layer of complexity.
+
+ORMs: Database access will be done with standard SQL and prepared statements.
+
+Admin Dashboards or Advanced Analytics.
+
+7. Risks & Mitigations
+
+Go Learning Curve: The team may be less familiar with Go than with TypeScript.
+
+Mitigation: The scope is small and relies heavily on Go's famously well-documented standard library. The patterns are straightforward and will serve as a good introduction to the language.
+
+CGO Dependency: The mattn/go-sqlite3 driver requires CGO, which can complicate the build environment.
+
+Mitigation: This is a well-understood issue. The Dockerfile will be based on an official Go image (e.g., golang:alpine) that includes the necessary C/GCC toolchain, ensuring a consistent and reproducible build process. The final production stage will not contain this toolchain.
+
+Frontend Development Workflow: Editing static files that are embedded can feel disconnected.
+
+Mitigation: For local development, the Go server can be configured to serve files directly from the /static directory, enabling live-reload workflows. The //go:embed directive will only be critical for the production build.
+
+8. Success Metrics
+
+The final deployable artifact is a single executable file.
+
+The final Docker image size is under 20MB.
+
+The go.mod file contains fewer than 5 external dependencies.
+
+The application is fully functional and deployed on Fly.io.
+
+Performance metrics (latency, memory) are met under light load.

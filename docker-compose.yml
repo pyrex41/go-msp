@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  mds-portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - DATABASE_PATH=/app/data/mds-portal.db
+      - DEV_MODE=false
+      # These should be provided via .env file or environment
+      - HUBSPOT_API_KEY=${HUBSPOT_API_KEY}
+      - HUBSPOT_WEBHOOK_SECRET=${HUBSPOT_WEBHOOK_SECRET}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      # Optional timeout configurations
+      - READ_TIMEOUT=${READ_TIMEOUT:-10s}
+      - WRITE_TIMEOUT=${WRITE_TIMEOUT:-30s}
+      - IDLE_TIMEOUT=${IDLE_TIMEOUT:-120s}
+      - SHUTDOWN_TIMEOUT=${SHUTDOWN_TIMEOUT:-15s}
+    volumes:
+      # Persist database data
+      - mds_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["/app/mds-portal", "-healthcheck"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  mds_data:
+    driver: local

@@ -1,0 +1,698 @@
+{
+  "master": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Setup Go Project Structure",
+        "description": "Initialize the Go project with a clean structure following the guiding principles of radical simplicity.",
+        "details": "1. Create a new Go module with `go mod init mds-portal`\n2. Set up the following directory structure:\n   - `/cmd/server` - Main application entry point\n   - `/internal/handlers` - HTTP handlers\n   - `/internal/database` - SQLite database operations\n   - `/internal/crypto` - Encryption and security utilities\n   - `/internal/hubspot` - HubSpot API client\n   - `/static` - Frontend assets\n3. Create a minimal `main.go` file in `/cmd/server` that will serve as the entry point\n4. Add only essential dependencies to go.mod:\n   - github.com/mattn/go-sqlite3\n5. Create a `.gitignore` file with appropriate entries for Go projects",
+        "testStrategy": "Verify the project structure is correctly set up by running `go build ./cmd/server` and ensuring it compiles without errors. Check that the module name and dependencies are correctly specified in go.mod.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Initialize Go Module and Directory Structure",
+            "description": "Create the Go module and set up the basic directory structure for the project following the specified layout.",
+            "dependencies": [],
+            "details": "1. Create a new directory for the project\n2. Initialize the Go module with `go mod init mds-portal`\n3. Create the following directories:\n   - `/cmd/server`\n   - `/internal/handlers`\n   - `/internal/database`\n   - `/internal/crypto`\n   - `/internal/hubspot`\n   - `/static`\n4. Create a `.gitignore` file with entries for Go projects (include at minimum: `.env`, `*.db`, `*.exe`, `/bin`, `/vendor`, `.idea/`, `.vscode/`)",
+            "status": "done",
+            "testStrategy": "Verify the directory structure exists and the go.mod file is correctly initialized with the proper module name."
+          },
+          {
+            "id": 2,
+            "title": "Create Main Application Entry Point",
+            "description": "Implement the main.go file that will serve as the entry point for the application with basic HTTP server setup.",
+            "dependencies": [],
+            "details": "1. Create `/cmd/server/main.go` with:\n   - Package declaration and imports\n   - A main() function that initializes the HTTP server\n   - Basic configuration loading from environment variables\n   - Setup for serving static files from the `/static` directory\n   - Error handling for server startup\n2. Implement a basic health check endpoint at `/health` that returns 200 OK\n3. Add logging for server startup and shutdown",
+            "status": "done",
+            "testStrategy": "Compile the application with `go build ./cmd/server` to ensure it builds without errors. Run the server and test the health endpoint with curl or a browser."
+          },
+          {
+            "id": 3,
+            "title": "Add Essential Dependencies to go.mod",
+            "description": "Add the required dependencies to the go.mod file and ensure they are properly versioned.",
+            "dependencies": [],
+            "details": "1. Add the following dependencies to go.mod:\n   - github.com/mattn/go-sqlite3 (for SQLite database operations)\n2. Run `go mod tidy` to ensure dependencies are properly downloaded and organized\n3. Create a go.sum file by running `go mod download`\n4. Document any version constraints or requirements in a comment at the top of the go.mod file",
+            "status": "done",
+            "testStrategy": "Verify that `go mod verify` passes without errors and that all dependencies can be resolved."
+          },
+          {
+            "id": 4,
+            "title": "Create Empty Package Files for Each Component",
+            "description": "Create placeholder files for each component of the application to establish the basic structure and interfaces.",
+            "dependencies": [],
+            "details": "1. Create `/internal/database/database.go` with package declaration and basic function signatures\n2. Create `/internal/crypto/crypto.go` with package declaration and basic function signatures\n3. Create `/internal/hubspot/client.go` with package declaration and basic function signatures\n4. Create `/internal/handlers/handlers.go` with package declaration and basic function signatures\n5. For each file, include documentation comments describing the purpose of the package and planned functionality",
+            "status": "done",
+            "testStrategy": "Ensure each file compiles without errors using `go build ./internal/...` and check that package documentation is properly formatted with `go doc ./internal/...`"
+          },
+          {
+            "id": 5,
+            "title": "Create Basic Static Frontend Files",
+            "description": "Set up the initial static frontend files that will be served by the Go application.",
+            "dependencies": [],
+            "details": "1. Create `/static/index.html` with a basic HTML5 structure and appropriate meta tags\n2. Create `/static/styles.css` as an empty CSS file with basic reset styles\n3. Create `/static/app.js` as an empty JavaScript file with a basic initialization function\n4. Add a simple placeholder page with project title and description\n5. Ensure the static files are properly linked together (CSS and JS imported in HTML)",
+            "status": "done",
+            "testStrategy": "Open the HTML file in a browser to verify it loads correctly and that CSS and JavaScript files are properly linked. Check for any console errors."
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Implement SQLite Database Layer",
+        "description": "Create the SQLite database layer with tables for status history and session keys as specified in the PRD.",
+        "details": "1. Create `/internal/database/database.go` with functions to:\n   - Initialize the SQLite database with `database/sql` and `github.com/mattn/go-sqlite3`\n   - Create required tables if they don't exist:\n     ```sql\n     CREATE TABLE IF NOT EXISTS status_history (\n       id INTEGER PRIMARY KEY,\n       contact_id TEXT NOT NULL,\n       status TEXT NOT NULL,\n       timestamp INTEGER NOT NULL\n     );\n     \n     CREATE TABLE IF NOT EXISTS session_keys (\n       key TEXT PRIMARY KEY,\n       contact_id TEXT NOT NULL,\n       expires_at INTEGER NOT NULL\n     );\n     ```\n2. Implement functions for:\n   - Storing and retrieving session keys with expiration checks\n   - Logging status history entries\n   - Retrieving status history for a contact\n3. Use prepared statements for all database operations\n4. Implement proper error handling and connection management",
+        "testStrategy": "Write unit tests for each database function using Go's testing package. Create a test database file for testing. Verify that tables are created correctly, data can be inserted and retrieved, and that session key expiration works as expected.",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create Database Connection and Initialization Functions",
+            "description": "Implement the core database connection functionality and table initialization in the database.go file.",
+            "dependencies": [],
+            "details": "Create `/internal/database/database.go` with a struct to hold the database connection and methods to initialize the database. Implement functions to open the SQLite database connection with proper configuration and create the required tables if they don't exist. Include error handling and connection pooling setup.\n\nExample implementation:\n```go\npackage database\n\nimport (\n\t\"database/sql\"\n\t\"fmt\"\n\t\"log\"\n\t\"sync\"\n\n\t_ \"github.com/mattn/go-sqlite3\"\n)\n\ntype Database struct {\n\tdb   *sql.DB\n\tmutex sync.Mutex\n}\n\nfunc New(dbPath string) (*Database, error) {\n\tdb, err := sql.Open(\"sqlite3\", dbPath)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"failed to open database: %w\", err)\n\t}\n\n\t// Configure connection pool\n\tdb.SetMaxOpenConns(10)\n\tdb.SetMaxIdleConns(5)\n\n\t// Test connection\n\tif err := db.Ping(); err != nil {\n\t\treturn nil, fmt.Errorf(\"failed to ping database: %w\", err)\n\t}\n\n\treturn &Database{db: db}, nil\n}\n\nfunc (d *Database) Initialize() error {\n\t// Create tables if they don't exist\n\tstatusTableSQL := `\n\tCREATE TABLE IF NOT EXISTS status_history (\n\t\tid INTEGER PRIMARY KEY,\n\t\tcontact_id TEXT NOT NULL,\n\t\tstatus TEXT NOT NULL,\n\t\ttimestamp INTEGER NOT NULL\n\t);\n\t`\n\n\tsessionTableSQL := `\n\tCREATE TABLE IF NOT EXISTS session_keys (\n\t\tkey TEXT PRIMARY KEY,\n\t\tcontact_id TEXT NOT NULL,\n\t\texpires_at INTEGER NOT NULL\n\t);\n\t`\n\n\t// Execute table creation\n\tif _, err := d.db.Exec(statusTableSQL); err != nil {\n\t\treturn fmt.Errorf(\"failed to create status_history table: %w\", err)\n\t}\n\n\tif _, err := d.db.Exec(sessionTableSQL); err != nil {\n\t\treturn fmt.Errorf(\"failed to create session_keys table: %w\", err)\n\t}\n\n\treturn nil\n}\n\nfunc (d *Database) Close() error {\n\treturn d.db.Close()\n}\n```",
+            "status": "done",
+            "testStrategy": "Create a test file `database_test.go` that uses an in-memory SQLite database (:memory:) to test the connection and initialization functions. Verify that the database connection can be established and that tables are created correctly. Test error cases such as invalid database paths."
+          },
+          {
+            "id": 2,
+            "title": "Implement Session Key Management Functions",
+            "description": "Create functions to store, retrieve, and validate session keys with proper expiration handling.",
+            "dependencies": [
+              "2.1"
+            ],
+            "details": "Add methods to the Database struct for managing session keys. Implement functions to store new session keys with expiration timestamps, retrieve session keys by key value, validate if a key is valid and not expired, and delete expired keys.\n\nExample implementation:\n```go\n// StoreSessionKey stores a new session key with expiration timestamp\nfunc (d *Database) StoreSessionKey(key, contactID string, expiresAt int64) error {\n\td.mutex.Lock()\n\tdefer d.mutex.Unlock()\n\n\tquery := `INSERT OR REPLACE INTO session_keys (key, contact_id, expires_at) VALUES (?, ?, ?)`\n\tstmt, err := d.db.Prepare(query)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"failed to prepare statement: %w\", err)\n\t}\n\tdefer stmt.Close()\n\n\t_, err = stmt.Exec(key, contactID, expiresAt)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"failed to store session key: %w\", err)\n\t}\n\n\treturn nil\n}\n\n// GetSessionKey retrieves a session key and checks if it's valid\nfunc (d *Database) GetSessionKey(key string) (string, bool, error) {\n\td.mutex.Lock()\n\tdefer d.mutex.Unlock()\n\n\tquery := `SELECT contact_id, expires_at FROM session_keys WHERE key = ?`\n\tstmt, err := d.db.Prepare(query)\n\tif err != nil {\n\t\treturn \"\", false, fmt.Errorf(\"failed to prepare statement: %w\", err)\n\t}\n\tdefer stmt.Close()\n\n\tvar contactID string\n\tvar expiresAt int64\n\terr = stmt.QueryRow(key).Scan(&contactID, &expiresAt)\n\tif err != nil {\n\t\tif err == sql.ErrNoRows {\n\t\t\treturn \"\", false, nil\n\t\t}\n\t\treturn \"\", false, fmt.Errorf(\"failed to query session key: %w\", err)\n\t}\n\n\t// Check if the key is expired\n\tcurrentTime := time.Now().Unix()\n\tif currentTime > expiresAt {\n\t\t// Key is expired, delete it\n\t\td.DeleteSessionKey(key)\n\t\treturn \"\", false, nil\n\t}\n\n\treturn contactID, true, nil\n}\n\n// DeleteSessionKey removes a session key from the database\nfunc (d *Database) DeleteSessionKey(key string) error {\n\tquery := `DELETE FROM session_keys WHERE key = ?`\n\tstmt, err := d.db.Prepare(query)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"failed to prepare statement: %w\", err)\n\t}\n\tdefer stmt.Close()\n\n\t_, err = stmt.Exec(key)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"failed to delete session key: %w\", err)\n\t}\n\n\treturn nil\n}\n\n// CleanExpiredSessionKeys removes all expired session keys\nfunc (d *Database) CleanExpiredSessionKeys() (int64, error) {\n\td.mutex.Lock()\n\tdefer d.mutex.Unlock()\n\n\tcurrentTime := time.Now().Unix()\n\tquery := `DELETE FROM session_keys WHERE expires_at < ?`\n\tstmt, err := d.db.Prepare(query)\n\tif err != nil {\n\t\treturn 0, fmt.Errorf(\"failed to prepare statement: %w\", err)\n\t}\n\tdefer stmt.Close()\n\n\tresult, err := stmt.Exec(currentTime)\n\tif err != nil {\n\t\treturn 0, fmt.Errorf(\"failed to clean expired session keys: %w\", err)\n\t}\n\n\taffected, err := result.RowsAffected()\n\tif err != nil {\n\t\treturn 0, fmt.Errorf(\"failed to get affected rows: %w\", err)\n\t}\n\n\treturn affected, nil\n}\n```",
+            "status": "done",
+            "testStrategy": "Write tests that verify session key storage, retrieval, and expiration functionality. Create test cases for storing and retrieving valid keys, handling expired keys, and cleaning up expired keys. Use time mocking to test expiration logic without waiting for actual time to pass."
+          },
+          {
+            "id": 3,
+            "title": "Implement Status History Management Functions",
+            "description": "Create functions to log and retrieve status history entries for contacts.",
+            "dependencies": [
+              "2.1"
+            ],
+            "details": "Add methods to the Database struct for managing status history entries. Implement functions to log new status entries with timestamps and retrieve status history for a specific contact, with options for filtering and sorting.\n\nExample implementation:\n```go\n// LogStatusChange records a new status change for a contact\nfunc (d *Database) LogStatusChange(contactID, status string) error {\n\td.mutex.Lock()\n\tdefer d.mutex.Unlock()\n\n\ttimestamp := time.Now().Unix()\n\tquery := `INSERT INTO status_history (contact_id, status, timestamp) VALUES (?, ?, ?)`\n\tstmt, err := d.db.Prepare(query)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"failed to prepare statement: %w\", err)\n\t}\n\tdefer stmt.Close()\n\n\t_, err = stmt.Exec(contactID, status, timestamp)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"failed to log status change: %w\", err)\n\t}\n\n\treturn nil\n}\n\n// GetStatusHistory retrieves the status history for a contact\nfunc (d *Database) GetStatusHistory(contactID string) ([]StatusEntry, error) {\n\td.mutex.Lock()\n\tdefer d.mutex.Unlock()\n\n\tquery := `SELECT id, status, timestamp FROM status_history WHERE contact_id = ? ORDER BY timestamp DESC`\n\tstmt, err := d.db.Prepare(query)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"failed to prepare statement: %w\", err)\n\t}\n\tdefer stmt.Close()\n\n\trows, err := stmt.Query(contactID)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"failed to query status history: %w\", err)\n\t}\n\tdefer rows.Close()\n\n\tvar entries []StatusEntry\n\tfor rows.Next() {\n\t\tvar entry StatusEntry\n\t\tvar timestamp int64\n\t\tif err := rows.Scan(&entry.ID, &entry.Status, &timestamp); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"failed to scan row: %w\", err)\n\t\t}\n\t\tentry.ContactID = contactID\n\t\tentry.Timestamp = time.Unix(timestamp, 0)\n\t\tentries = append(entries, entry)\n\t}\n\n\tif err := rows.Err(); err != nil {\n\t\treturn nil, fmt.Errorf(\"error iterating rows: %w\", err)\n\t}\n\n\treturn entries, nil\n}\n\n// GetLatestStatus gets the most recent status for a contact\nfunc (d *Database) GetLatestStatus(contactID string) (string, error) {\n\td.mutex.Lock()\n\tdefer d.mutex.Unlock()\n\n\tquery := `SELECT status FROM status_history WHERE contact_id = ? ORDER BY timestamp DESC LIMIT 1`\n\tstmt, err := d.db.Prepare(query)\n\tif err != nil {\n\t\treturn \"\", fmt.Errorf(\"failed to prepare statement: %w\", err)\n\t}\n\tdefer stmt.Close()\n\n\tvar status string\n\terr = stmt.QueryRow(contactID).Scan(&status)\n\tif err != nil {\n\t\tif err == sql.ErrNoRows {\n\t\t\treturn \"\", nil // No status found\n\t\t}\n\t\treturn \"\", fmt.Errorf(\"failed to get latest status: %w\", err)\n\t}\n\n\treturn status, nil\n}\n\n// Define the StatusEntry struct to represent a status history entry\ntype StatusEntry struct {\n\tID        int64\n\tContactID string\n\tStatus    string\n\tTimestamp time.Time\n}\n```",
+            "status": "done",
+            "testStrategy": "Write tests that verify status history logging and retrieval functionality. Create test cases for logging status changes, retrieving full history for a contact, and getting the latest status. Test edge cases such as contacts with no status history and handling multiple status changes."
+          },
+          {
+            "id": 4,
+            "title": "Implement Database Transaction Support",
+            "description": "Add transaction support for operations that require multiple database changes to be atomic.",
+            "dependencies": [
+              "2.1",
+              "2.2",
+              "2.3"
+            ],
+            "details": "Implement transaction support in the Database struct to ensure atomicity for operations that require multiple database changes. Create helper methods to begin, commit, and rollback transactions, and update relevant functions to use transactions when needed.\n\nExample implementation:\n```go\n// Transaction represents a database transaction\ntype Transaction struct {\n\ttx *sql.Tx\n}\n\n// BeginTransaction starts a new database transaction\nfunc (d *Database) BeginTransaction() (*Transaction, error) {\n\td.mutex.Lock() // Lock will be released when transaction is committed or rolled back\n\n\ttx, err := d.db.Begin()\n\tif err != nil {\n\t\td.mutex.Unlock()\n\t\treturn nil, fmt.Errorf(\"failed to begin transaction: %w\", err)\n\t}\n\n\treturn &Transaction{tx: tx}, nil\n}\n\n// Commit commits the transaction and releases the mutex\nfunc (t *Transaction) Commit(d *Database) error {\n\tdefer d.mutex.Unlock()\n\n\tif err := t.tx.Commit(); err != nil {\n\t\treturn fmt.Errorf(\"failed to commit transaction: %w\", err)\n\t}\n\n\treturn nil\n}\n\n// Rollback rolls back the transaction and releases the mutex\nfunc (t *Transaction) Rollback(d *Database) error {\n\tdefer d.mutex.Unlock()\n\n\tif err := t.tx.Rollback(); err != nil {\n\t\treturn fmt.Errorf(\"failed to rollback transaction: %w\", err)\n\t}\n\n\treturn nil\n}\n\n// Example of a function that uses transactions\nfunc (d *Database) UpdateContactStatusWithSession(contactID, status, sessionKey string, expiresAt int64) error {\n\ttx, err := d.BeginTransaction()\n\tif err != nil {\n\t\treturn err\n\t}\n\n\t// Prepare statements using the transaction\n\tstatusStmt, err := tx.tx.Prepare(`INSERT INTO status_history (contact_id, status, timestamp) VALUES (?, ?, ?)`)\n\tif err != nil {\n\t\ttx.Rollback(d)\n\t\treturn fmt.Errorf(\"failed to prepare status statement: %w\", err)\n\t}\n\tdefer statusStmt.Close()\n\n\tsessionStmt, err := tx.tx.Prepare(`INSERT OR REPLACE INTO session_keys (key, contact_id, expires_at) VALUES (?, ?, ?)`)\n\tif err != nil {\n\t\ttx.Rollback(d)\n\t\treturn fmt.Errorf(\"failed to prepare session statement: %w\", err)\n\t}\n\tdefer sessionStmt.Close()\n\n\t// Execute statements\n\ttimestamp := time.Now().Unix()\n\t_, err = statusStmt.Exec(contactID, status, timestamp)\n\tif err != nil {\n\t\ttx.Rollback(d)\n\t\treturn fmt.Errorf(\"failed to log status change: %w\", err)\n\t}\n\n\t_, err = sessionStmt.Exec(sessionKey, contactID, expiresAt)\n\tif err != nil {\n\t\ttx.Rollback(d)\n\t\treturn fmt.Errorf(\"failed to store session key: %w\", err)\n\t}\n\n\t// Commit the transaction\n\treturn tx.Commit(d)\n}\n```",
+            "status": "done",
+            "testStrategy": "Write tests that verify transaction functionality works correctly. Test scenarios where multiple operations should succeed or fail together. Create test cases that simulate failures during transactions to verify that rollbacks work correctly and no partial changes are committed to the database."
+          },
+          {
+            "id": 5,
+            "title": "Implement Database Query Optimization and Indexing",
+            "description": "Add database indexes and optimize query performance for common operations.",
+            "dependencies": [
+              "2.1",
+              "2.2",
+              "2.3"
+            ],
+            "details": "Enhance the database schema with appropriate indexes to improve query performance. Update the initialization function to create these indexes. Implement query optimization techniques such as prepared statement caching and connection pooling configuration.\n\nExample implementation:\n```go\n// Enhanced Initialize function with index creation\nfunc (d *Database) Initialize() error {\n\t// Create tables if they don't exist\n\tstatusTableSQL := `\n\tCREATE TABLE IF NOT EXISTS status_history (\n\t\tid INTEGER PRIMARY KEY,\n\t\tcontact_id TEXT NOT NULL,\n\t\tstatus TEXT NOT NULL,\n\t\ttimestamp INTEGER NOT NULL\n\t);\n\t`\n\n\tsessionTableSQL := `\n\tCREATE TABLE IF NOT EXISTS session_keys (\n\t\tkey TEXT PRIMARY KEY,\n\t\tcontact_id TEXT NOT NULL,\n\t\texpires_at INTEGER NOT NULL\n\t);\n\t`\n\n\t// Create indexes for performance\n\tindexesSQL := [\n\t\t`CREATE INDEX IF NOT EXISTS idx_status_history_contact_id ON status_history(contact_id);`,\n\t\t`CREATE INDEX IF NOT EXISTS idx_status_history_timestamp ON status_history(timestamp);`,\n\t\t`CREATE INDEX IF NOT EXISTS idx_session_keys_contact_id ON session_keys(contact_id);`,\n\t\t`CREATE INDEX IF NOT EXISTS idx_session_keys_expires_at ON session_keys(expires_at);`,\n\t]\n\n\t// Execute table creation\n\tif _, err := d.db.Exec(statusTableSQL); err != nil {\n\t\treturn fmt.Errorf(\"failed to create status_history table: %w\", err)\n\t}\n\n\tif _, err := d.db.Exec(sessionTableSQL); err != nil {\n\t\treturn fmt.Errorf(\"failed to create session_keys table: %w\", err)\n\t}\n\n\t// Create indexes\n\tfor _, indexSQL := range indexesSQL {\n\t\tif _, err := d.db.Exec(indexSQL); err != nil {\n\t\t\treturn fmt.Errorf(\"failed to create index: %w\", err)\n\t\t}\n\t}\n\n\t// Enable WAL mode for better concurrency\n\tif _, err := d.db.Exec(\"PRAGMA journal_mode=WAL;\"); err != nil {\n\t\treturn fmt.Errorf(\"failed to enable WAL mode: %w\", err)\n\t}\n\n\t// Set busy timeout to handle concurrent access\n\tif _, err := d.db.Exec(\"PRAGMA busy_timeout=5000;\"); err != nil {\n\t\treturn fmt.Errorf(\"failed to set busy timeout: %w\", err)\n\t}\n\n\treturn nil\n}\n\n// Implement a prepared statement cache\ntype PreparedStatementCache struct {\n\tstmts map[string]*sql.Stmt\n\tmutex sync.RWMutex\n}\n\nfunc NewPreparedStatementCache() *PreparedStatementCache {\n\treturn &PreparedStatementCache{\n\t\tstmts: make(map[string]*sql.Stmt),\n\t}\n}\n\nfunc (c *PreparedStatementCache) Get(db *sql.DB, query string) (*sql.Stmt, error) {\n\tc.mutex.RLock()\n\tstmt, exists := c.stmts[query]\n\tc.mutex.RUnlock()\n\n\tif exists {\n\t\treturn stmt, nil\n\t}\n\n\tc.mutex.Lock()\n\tdefer c.mutex.Unlock()\n\n\t// Check again in case another goroutine prepared it while we were waiting\n\tstmt, exists = c.stmts[query]\n\tif exists {\n\t\treturn stmt, nil\n\t}\n\n\t// Prepare the statement\n\tnewStmt, err := db.Prepare(query)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\n\tc.stmts[query] = newStmt\n\treturn newStmt, nil\n}\n\nfunc (c *PreparedStatementCache) Close() {\n\tc.mutex.Lock()\n\tdefer c.mutex.Unlock()\n\n\tfor _, stmt := range c.stmts {\n\t\tstmt.Close()\n\t}\n\n\tc.stmts = make(map[string]*sql.Stmt)\n}\n\n// Update Database struct to include the statement cache\ntype Database struct {\n\tdb      *sql.DB\n\tmutex   sync.Mutex\n\tstmtCache *PreparedStatementCache\n}\n\nfunc New(dbPath string) (*Database, error) {\n\tdb, err := sql.Open(\"sqlite3\", dbPath)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"failed to open database: %w\", err)\n\t}\n\n\t// Configure connection pool\n\tdb.SetMaxOpenConns(10)\n\tdb.SetMaxIdleConns(5)\n\tdb.SetConnMaxLifetime(time.Hour)\n\n\t// Test connection\n\tif err := db.Ping(); err != nil {\n\t\treturn nil, fmt.Errorf(\"failed to ping database: %w\", err)\n\t}\n\n\treturn &Database{\n\t\tdb:      db,\n\t\tstmtCache: NewPreparedStatementCache(),\n\t}, nil\n}\n\n// Close the database and clean up resources\nfunc (d *Database) Close() error {\n\td.stmtCache.Close()\n\treturn d.db.Close()\n}\n```",
+            "status": "done",
+            "testStrategy": "Write performance tests that measure query execution time with and without indexes. Test the database under load with concurrent operations to verify that connection pooling and prepared statement caching improve performance. Use SQLite's EXPLAIN QUERY PLAN to verify that queries are using the created indexes."
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Implement Encryption and Security Utilities",
+        "description": "Create cryptographic utilities for secure token generation, encryption/decryption, and HMAC validation.",
+        "details": "1. Create `/internal/crypto/crypto.go` with functions for:\n   - Generating encrypted tokens containing contactId using `crypto/aes` and `crypto/cipher`\n   - Decrypting tokens to extract contactId\n   - Validating HubSpot webhook signatures using HMAC-SHA256 with `crypto/hmac`\n   - Generating secure random session keys\n   - Performing timing-safe comparisons with `crypto/subtle`\n2. Implement a function to load encryption keys from environment variables\n3. Add proper error handling for all cryptographic operations\n4. Example token encryption implementation:\n   ```go\n   func EncryptToken(contactId string, key []byte) (string, error) {\n     block, err := aes.NewCipher(key)\n     if err != nil {\n       return \"\", err\n     }\n     \n     // Generate random IV\n     iv := make([]byte, aes.BlockSize)\n     if _, err := io.ReadFull(rand.Reader, iv); err != nil {\n       return \"\", err\n     }\n     \n     // Encrypt\n     stream := cipher.NewCFBEncrypter(block, iv)\n     ciphertext := make([]byte, len(contactId))\n     stream.XORKeyStream(ciphertext, []byte(contactId))\n     \n     // Combine IV and ciphertext and base64 encode\n     return base64.URLEncoding.EncodeToString(append(iv, ciphertext...)), nil\n   }\n   ```",
+        "testStrategy": "Write unit tests for each cryptographic function. Test encryption and decryption with known inputs and outputs. Verify HMAC validation works correctly with test vectors. Ensure timing-safe comparisons are used for all security-sensitive operations.",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create Basic Crypto Package Structure and Key Management",
+            "description": "Set up the crypto package structure and implement functions for loading and managing encryption keys from environment variables.",
+            "dependencies": [],
+            "details": "Create `/internal/crypto/crypto.go` with the following:\n1. Define a struct `CryptoManager` to hold encryption keys and configuration\n2. Implement `NewCryptoManager(encKey, hmacKey string) (*CryptoManager, error)` constructor\n3. Add validation to ensure keys meet minimum length requirements\n4. Implement `LoadKeysFromEnv() (*CryptoManager, error)` to load keys from environment variables\n5. Add helper methods for key conversion (string to byte array)\n6. Include proper error handling for invalid or missing keys",
+            "status": "done",
+            "testStrategy": "Write unit tests to verify key loading from environment variables works correctly. Test validation logic for keys that are too short or invalid. Mock environment variables for testing."
+          },
+          {
+            "id": 2,
+            "title": "Implement Token Encryption and Decryption",
+            "description": "Create functions for securely encrypting and decrypting tokens containing contactId using AES encryption.",
+            "dependencies": [
+              "3.1"
+            ],
+            "details": "In `/internal/crypto/crypto.go`, add:\n1. Implement `EncryptToken(contactId string) (string, error)` method on CryptoManager that:\n   - Generates a random IV using crypto/rand\n   - Creates a new AES cipher block\n   - Uses CFB mode for encryption\n   - Combines IV and ciphertext and base64 encodes the result\n2. Implement `DecryptToken(token string) (string, error)` method that:\n   - Base64 decodes the token\n   - Extracts the IV from the first block\n   - Creates AES cipher and CFB decrypter\n   - Decrypts the ciphertext to retrieve the contactId\n3. Add comprehensive error handling for all cryptographic operations",
+            "status": "done",
+            "testStrategy": "Test encryption and decryption with known inputs and outputs. Verify that encrypting and then decrypting the same contactId returns the original value. Test error cases like invalid tokens, corrupted data, and incorrect key lengths."
+          },
+          {
+            "id": 3,
+            "title": "Implement HMAC Validation for Webhooks",
+            "description": "Create functions for validating HubSpot webhook signatures using HMAC-SHA256.",
+            "dependencies": [
+              "3.1"
+            ],
+            "details": "In `/internal/crypto/crypto.go`, add:\n1. Implement `ValidateHubSpotSignature(signature string, body []byte) bool` method on CryptoManager that:\n   - Computes HMAC-SHA256 of the request body using the HMAC key\n   - Encodes the HMAC as a hexadecimal string\n   - Uses crypto/subtle.ConstantTimeCompare for timing-safe comparison with provided signature\n2. Add helper function `ComputeHMAC(data []byte) string` that returns the hex-encoded HMAC\n3. Include proper error handling and validation of input parameters",
+            "status": "done",
+            "testStrategy": "Create test vectors with known request bodies and their corresponding HMAC signatures. Verify that the validation function correctly identifies valid and invalid signatures. Test with empty bodies, malformed signatures, and edge cases."
+          },
+          {
+            "id": 4,
+            "title": "Implement Secure Random Generation Functions",
+            "description": "Create utility functions for generating cryptographically secure random values for session keys and other security purposes.",
+            "dependencies": [
+              "3.1"
+            ],
+            "details": "In `/internal/crypto/crypto.go`, add:\n1. Implement `GenerateSecureRandomBytes(length int) ([]byte, error)` that uses crypto/rand to generate random bytes\n2. Implement `GenerateSessionKey(length int) (string, error)` that generates a random string suitable for session keys\n3. Add proper error handling for potential failures in random generation\n4. Include validation to ensure requested lengths are reasonable\n5. Implement encoding options (hex, base64) for the random values",
+            "status": "done",
+            "testStrategy": "Test that generated random values meet expected length requirements. Verify that multiple calls produce different values. Test error handling for invalid input parameters. Verify statistical properties of generated values over many samples."
+          },
+          {
+            "id": 5,
+            "title": "Create Comprehensive Test Suite for Crypto Package",
+            "description": "Develop a comprehensive test suite for all cryptographic functions to ensure security and correctness.",
+            "dependencies": [
+              "3.2",
+              "3.3",
+              "3.4"
+            ],
+            "details": "Create `/internal/crypto/crypto_test.go` with:\n1. Test cases for token encryption and decryption with various contactIds\n2. Tests for HMAC validation with valid and invalid signatures\n3. Tests for secure random generation functions\n4. Tests for timing-safe comparison functions\n5. Tests for key loading from environment variables\n6. Edge case tests including empty inputs, very large inputs, and malformed data\n7. Benchmark tests for performance-critical operations",
+            "status": "done",
+            "testStrategy": "Use table-driven tests to cover multiple test cases efficiently. Include both positive and negative test cases. Test with known test vectors where applicable. Verify that timing-safe comparisons are actually used by examining execution time variance."
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Implement HubSpot API Client",
+        "description": "Create a client for interacting with the HubSpot API to fetch contact data and update contacts.",
+        "details": "1. Create `/internal/hubspot/client.go` with functions to:\n   - Initialize the HubSpot client with API key from environment variables\n   - Fetch contact data by contactId\n   - Update contact properties (for sending encrypted links)\n   - Get the latest status for a contact\n2. Define appropriate structs for HubSpot API requests and responses\n3. Use Go's standard `net/http` package for API requests\n4. Implement proper error handling and retry logic\n5. Example contact fetch implementation:\n   ```go\n   func (c *Client) GetContact(contactId string) (*Contact, error) {\n     url := fmt.Sprintf(\"%s/objects/contacts/%s\", c.baseURL, contactId)\n     req, err := http.NewRequest(\"GET\", url, nil)\n     if err != nil {\n       return nil, err\n     }\n     \n     req.Header.Add(\"Authorization\", \"Bearer \"+c.apiKey)\n     req.Header.Add(\"Content-Type\", \"application/json\")\n     \n     resp, err := c.httpClient.Do(req)\n     if err != nil {\n       return nil, err\n     }\n     defer resp.Body.Close()\n     \n     // Handle response...\n   }\n   ```",
+        "testStrategy": "Create mock HTTP responses for HubSpot API calls and test the client functions. Verify that the client correctly handles API responses, errors, and edge cases. Test with sample contact data that matches the expected format from HubSpot.",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create HubSpot client structure and initialization",
+            "description": "Create the basic client structure with initialization function that loads API key from environment variables and sets up the HTTP client with proper configuration.",
+            "dependencies": [],
+            "details": "Create `/internal/hubspot/client.go` with a Client struct that contains fields for apiKey, baseURL, and httpClient. Implement a NewClient function that initializes the client with the API key from environment variables. Set up the HTTP client with appropriate timeouts and transport settings. Include a basic interface definition for the client to facilitate testing. Example implementation:\n```go\npackage hubspot\n\nimport (\n  \"net/http\"\n  \"os\"\n  \"time\"\n)\n\nconst (\n  defaultBaseURL = \"https://api.hubapi.com/crm/v3\"\n  defaultTimeout = 10 * time.Second\n)\n\ntype Client struct {\n  apiKey     string\n  baseURL    string\n  httpClient *http.Client\n}\n\nfunc NewClient() (*Client, error) {\n  apiKey := os.Getenv(\"HUBSPOT_API_KEY\")\n  if apiKey == \"\" {\n    return nil, errors.New(\"HUBSPOT_API_KEY environment variable is not set\")\n  }\n  \n  return &Client{\n    apiKey:  apiKey,\n    baseURL: defaultBaseURL,\n    httpClient: &http.Client{\n      Timeout: defaultTimeout,\n    },\n  }, nil\n}\n```",
+            "status": "done",
+            "testStrategy": "Write unit tests to verify that the client is properly initialized with the API key from environment variables. Test error cases when the API key is not set. Use environment variable mocking to test different scenarios."
+          },
+          {
+            "id": 2,
+            "title": "Define HubSpot API data structures",
+            "description": "Define the necessary structs for HubSpot API requests and responses, including Contact, ContactProperties, and any other required data structures.",
+            "dependencies": [
+              "4.1"
+            ],
+            "details": "Create a new file `/internal/hubspot/models.go` to define all the data structures needed for the HubSpot API. Include structs for Contact, ContactProperties, and API responses. Use JSON struct tags to properly map the API responses. Example implementation:\n```go\npackage hubspot\n\ntype Contact struct {\n  ID         string           `json:\"id\"`\n  Properties ContactProperties `json:\"properties\"`\n  CreatedAt  string           `json:\"createdAt\"`\n  UpdatedAt  string           `json:\"updatedAt\"`\n}\n\ntype ContactProperties struct {\n  Email      string `json:\"email\"`\n  FirstName  string `json:\"firstname\"`\n  LastName   string `json:\"lastname\"`\n  Status     string `json:\"status\"`\n  VerifiedAt string `json:\"verified_at\"`\n}\n\ntype ErrorResponse struct {\n  Status  string `json:\"status\"`\n  Message string `json:\"message\"`\n  CorrelationID string `json:\"correlationId\"`\n}\n\ntype UpdateContactRequest struct {\n  Properties map[string]string `json:\"properties\"`\n}\n```",
+            "status": "done",
+            "testStrategy": "Create unit tests to verify that the structs can be properly marshaled and unmarshaled to/from JSON. Test with sample JSON responses from the HubSpot API documentation."
+          },
+          {
+            "id": 3,
+            "title": "Implement contact fetch functionality",
+            "description": "Implement the GetContact function to fetch contact data by contactId from the HubSpot API.",
+            "dependencies": [
+              "4.1",
+              "4.2"
+            ],
+            "details": "Implement the GetContact function in `/internal/hubspot/client.go` that takes a contactId and returns a Contact struct. Handle HTTP request creation, execution, and response parsing. Include proper error handling for different HTTP status codes. Example implementation:\n```go\nfunc (c *Client) GetContact(contactId string) (*Contact, error) {\n  url := fmt.Sprintf(\"%s/objects/contacts/%s\", c.baseURL, contactId)\n  req, err := http.NewRequest(\"GET\", url, nil)\n  if err != nil {\n    return nil, fmt.Errorf(\"failed to create request: %w\", err)\n  }\n  \n  req.Header.Add(\"Authorization\", \"Bearer \"+c.apiKey)\n  req.Header.Add(\"Content-Type\", \"application/json\")\n  \n  resp, err := c.httpClient.Do(req)\n  if err != nil {\n    return nil, fmt.Errorf(\"failed to execute request: %w\", err)\n  }\n  defer resp.Body.Close()\n  \n  if resp.StatusCode != http.StatusOK {\n    var errResp ErrorResponse\n    if err := json.NewDecoder(resp.Body).Decode(&errResp); err != nil {\n      return nil, fmt.Errorf(\"failed to decode error response: %w\", err)\n    }\n    return nil, fmt.Errorf(\"HubSpot API error: %s\", errResp.Message)\n  }\n  \n  var contact Contact\n  if err := json.NewDecoder(resp.Body).Decode(&contact); err != nil {\n    return nil, fmt.Errorf(\"failed to decode response: %w\", err)\n  }\n  \n  return &contact, nil\n}\n```",
+            "status": "done",
+            "testStrategy": "Create unit tests with mock HTTP responses to test the GetContact function. Test successful responses, error responses, and network errors. Use httptest package to mock the HTTP server."
+          },
+          {
+            "id": 4,
+            "title": "Implement contact update functionality",
+            "description": "Implement the UpdateContact function to update contact properties in the HubSpot API, particularly for sending encrypted links and updating status.",
+            "dependencies": [
+              "4.1",
+              "4.2"
+            ],
+            "details": "Implement the UpdateContact function in `/internal/hubspot/client.go` that takes a contactId and a map of properties to update. Create a proper JSON request body and send a PATCH request to the HubSpot API. Handle response parsing and error cases. Example implementation:\n```go\nfunc (c *Client) UpdateContact(contactId string, properties map[string]string) error {\n  url := fmt.Sprintf(\"%s/objects/contacts/%s\", c.baseURL, contactId)\n  \n  reqBody := UpdateContactRequest{\n    Properties: properties,\n  }\n  \n  jsonBody, err := json.Marshal(reqBody)\n  if err != nil {\n    return fmt.Errorf(\"failed to marshal request body: %w\", err)\n  }\n  \n  req, err := http.NewRequest(\"PATCH\", url, bytes.NewBuffer(jsonBody))\n  if err != nil {\n    return fmt.Errorf(\"failed to create request: %w\", err)\n  }\n  \n  req.Header.Add(\"Authorization\", \"Bearer \"+c.apiKey)\n  req.Header.Add(\"Content-Type\", \"application/json\")\n  \n  resp, err := c.httpClient.Do(req)\n  if err != nil {\n    return fmt.Errorf(\"failed to execute request: %w\", err)\n  }\n  defer resp.Body.Close()\n  \n  if resp.StatusCode != http.StatusOK {\n    var errResp ErrorResponse\n    if err := json.NewDecoder(resp.Body).Decode(&errResp); err != nil {\n      return fmt.Errorf(\"failed to decode error response: %w\", err)\n    }\n    return fmt.Errorf(\"HubSpot API error: %s\", errResp.Message)\n  }\n  \n  return nil\n}\n```",
+            "status": "done",
+            "testStrategy": "Create unit tests with mock HTTP responses to test the UpdateContact function. Test successful updates, validation errors, and API errors. Verify that the function correctly formats the request body and handles different response scenarios."
+          },
+          {
+            "id": 5,
+            "title": "Implement retry logic and error handling",
+            "description": "Add retry logic for transient errors and comprehensive error handling to make the HubSpot client robust against network issues and API rate limits.",
+            "dependencies": [
+              "4.1",
+              "4.2",
+              "4.3",
+              "4.4"
+            ],
+            "details": "Enhance the client with retry logic for transient errors like network timeouts and rate limiting. Implement a helper function for making HTTP requests with retries. Use exponential backoff for retries. Add detailed error types for different failure scenarios. Example implementation:\n```go\ntype HubSpotError struct {\n  StatusCode int\n  Message    string\n  RetryAfter time.Duration\n}\n\nfunc (e *HubSpotError) Error() string {\n  return fmt.Sprintf(\"HubSpot API error: %s (status code: %d)\", e.Message, e.StatusCode)\n}\n\nfunc (c *Client) doRequest(req *http.Request) (*http.Response, error) {\n  var resp *http.Response\n  var err error\n  \n  backoff := 100 * time.Millisecond\n  maxRetries := 3\n  \n  for i := 0; i <= maxRetries; i++ {\n    resp, err = c.httpClient.Do(req)\n    if err != nil {\n      if i == maxRetries {\n        return nil, fmt.Errorf(\"max retries exceeded: %w\", err)\n      }\n      time.Sleep(backoff)\n      backoff *= 2 // Exponential backoff\n      continue\n    }\n    \n    // Check for rate limiting\n    if resp.StatusCode == http.StatusTooManyRequests {\n      retryAfter := 1 * time.Second\n      if s := resp.Header.Get(\"Retry-After\"); s != \"\" {\n        if seconds, err := strconv.Atoi(s); err == nil {\n          retryAfter = time.Duration(seconds) * time.Second\n        }\n      }\n      resp.Body.Close()\n      \n      if i == maxRetries {\n        return nil, &HubSpotError{\n          StatusCode: resp.StatusCode,\n          Message:    \"rate limit exceeded\",\n          RetryAfter: retryAfter,\n        }\n      }\n      \n      time.Sleep(retryAfter)\n      continue\n    }\n    \n    return resp, nil\n  }\n  \n  return resp, err\n}\n\n// Update the GetContact and UpdateContact methods to use this helper function\n```",
+            "status": "done",
+            "testStrategy": "Test the retry logic with simulated network errors and rate limiting responses. Verify that the client correctly implements exponential backoff and respects the Retry-After header. Test edge cases like maximum retries exceeded and permanent errors that shouldn't be retried."
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Create Static Frontend Assets",
+        "description": "Develop the static HTML, CSS, and vanilla JavaScript frontend that will be embedded in the Go binary.",
+        "details": "1. Create the following files in the `/static` directory:\n   - `index.html`: The main HTML page with form elements for verification\n   - `app.js`: Vanilla JavaScript for handling form submission, API calls, and rendering\n   - `styles.css`: Minimal styling for the application\n\n2. In `index.html`, include:\n   - A verification form with fields for Zip Code and Date of Birth\n   - A container for displaying status history\n   - Error message containers\n\n3. In `app.js`, implement:\n   - Function to parse the encrypted token from the URL\n   - Form submission handler for verification\n   - Function to fetch status with the session key\n   - Functions to render status history and error messages\n\n4. Example JavaScript for token parsing:\n   ```javascript\n   function getTokenFromUrl() {\n     const urlParams = new URLSearchParams(window.location.search);\n     return urlParams.get('token');\n   }\n   ```\n\n5. Example verification form submission:\n   ```javascript\n   async function submitVerification(event) {\n     event.preventDefault();\n     const token = getTokenFromUrl();\n     const zipCode = document.getElementById('zipCode').value;\n     const dob = document.getElementById('dob').value;\n     \n     try {\n       const response = await fetch('/api/verify', {\n         method: 'POST',\n         headers: { 'Content-Type': 'application/json' },\n         body: JSON.stringify({ token, zipCode, dob })\n       });\n       \n       if (!response.ok) throw new Error('Verification failed');\n       \n       const data = await response.json();\n       localStorage.setItem('sessionKey', data.sessionKey);\n       fetchStatus();\n     } catch (error) {\n       showError(error.message);\n     }\n   }\n   ```",
+        "testStrategy": "Test the frontend by manually verifying that all UI elements render correctly. Test JavaScript functions in isolation to ensure they handle different scenarios correctly. Verify that the frontend works without any external dependencies or frameworks.",
+        "priority": "medium",
+        "dependencies": [
+          1
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create HTML Structure for Verification Portal",
+            "description": "Develop the index.html file with all necessary form elements, containers, and structure for the verification portal.",
+            "dependencies": [],
+            "details": "Create the `/static/index.html` file with the following elements:\n1. A proper HTML5 document structure with appropriate meta tags\n2. A verification form with:\n   - Input field for Zip Code with validation pattern\n   - Date of Birth input with appropriate date format\n   - Submit button\n3. A container div for displaying status history with appropriate ID\n4. Error message container with appropriate styling\n5. Loading indicator elements\n6. Links to the JavaScript and CSS files\n7. Basic accessibility attributes for all interactive elements\n\nExample structure:\n```html\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>MDS Verification Portal</title>\n  <link rel=\"stylesheet\" href=\"styles.css\">\n</head>\n<body>\n  <div class=\"container\">\n    <h1>Verification Portal</h1>\n    <div id=\"errorContainer\" class=\"error-container hidden\"></div>\n    \n    <form id=\"verificationForm\">\n      <div class=\"form-group\">\n        <label for=\"zipCode\">Zip Code:</label>\n        <input type=\"text\" id=\"zipCode\" pattern=\"[0-9]{5}\" required>\n      </div>\n      <div class=\"form-group\">\n        <label for=\"dob\">Date of Birth:</label>\n        <input type=\"date\" id=\"dob\" required>\n      </div>\n      <button type=\"submit\">Verify Identity</button>\n    </form>\n    \n    <div id=\"loadingIndicator\" class=\"loading hidden\"></div>\n    <div id=\"statusContainer\" class=\"status-container hidden\">\n      <h2>Status History</h2>\n      <div id=\"statusHistory\"></div>\n    </div>\n  </div>\n  \n  <script src=\"app.js\"></script>\n</body>\n</html>\n```",
+            "status": "done",
+            "testStrategy": "Manually verify that the HTML renders correctly in different browsers (Chrome, Firefox, Safari). Check that all form elements are properly labeled and accessible. Validate the HTML using W3C Validator to ensure it meets standards."
+          },
+          {
+            "id": 2,
+            "title": "Implement Core JavaScript Functionality",
+            "description": "Create the app.js file with core functions for token parsing, form submission, and API interactions.",
+            "dependencies": [
+              "5.1"
+            ],
+            "details": "Create the `/static/app.js` file implementing these core functions:\n\n1. Token parsing from URL:\n```javascript\nfunction getTokenFromUrl() {\n  const urlParams = new URLSearchParams(window.location.search);\n  return urlParams.get('token');\n}\n```\n\n2. Form submission handler:\n```javascript\nasync function submitVerification(event) {\n  event.preventDefault();\n  showLoading(true);\n  hideError();\n  \n  const token = getTokenFromUrl();\n  const zipCode = document.getElementById('zipCode').value;\n  const dob = document.getElementById('dob').value;\n  \n  try {\n    const response = await fetch('/api/verify', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ token, zipCode, dob })\n    });\n    \n    if (!response.ok) {\n      const errorData = await response.json();\n      throw new Error(errorData.message || 'Verification failed');\n    }\n    \n    const data = await response.json();\n    localStorage.setItem('sessionKey', data.sessionKey);\n    fetchStatus();\n  } catch (error) {\n    showError(error.message);\n  } finally {\n    showLoading(false);\n  }\n}\n```\n\n3. Initialize the application:\n```javascript\nfunction initApp() {\n  const form = document.getElementById('verificationForm');\n  form.addEventListener('submit', submitVerification);\n  \n  // Check if we already have a session key\n  const sessionKey = localStorage.getItem('sessionKey');\n  if (sessionKey) {\n    fetchStatus();\n  }\n}\n\ndocument.addEventListener('DOMContentLoaded', initApp);\n```\n\n4. Helper functions for UI state:\n```javascript\nfunction showLoading(isLoading) {\n  const loader = document.getElementById('loadingIndicator');\n  if (isLoading) {\n    loader.classList.remove('hidden');\n  } else {\n    loader.classList.add('hidden');\n  }\n}\n\nfunction showError(message) {\n  const errorContainer = document.getElementById('errorContainer');\n  errorContainer.textContent = message;\n  errorContainer.classList.remove('hidden');\n}\n\nfunction hideError() {\n  const errorContainer = document.getElementById('errorContainer');\n  errorContainer.classList.add('hidden');\n}\n```",
+            "status": "done",
+            "testStrategy": "Test each JavaScript function in isolation using console.log statements. Verify token parsing works with different URL formats. Test form submission with valid and invalid inputs. Test error handling by simulating failed API responses."
+          },
+          {
+            "id": 3,
+            "title": "Implement Status Fetching and Rendering",
+            "description": "Add JavaScript functions to fetch status data from the API and render it in the UI.",
+            "dependencies": [
+              "5.2"
+            ],
+            "details": "Add the following functions to `/static/app.js` to handle status fetching and rendering:\n\n1. Status fetching function:\n```javascript\nasync function fetchStatus() {\n  showLoading(true);\n  const sessionKey = localStorage.getItem('sessionKey');\n  \n  if (!sessionKey) {\n    showError('No session key found. Please verify your identity first.');\n    showLoading(false);\n    return;\n  }\n  \n  try {\n    const response = await fetch('/api/status', {\n      method: 'GET',\n      headers: {\n        'Content-Type': 'application/json',\n        'Authorization': `Bearer ${sessionKey}`\n      }\n    });\n    \n    if (!response.ok) {\n      if (response.status === 401) {\n        // Session expired\n        localStorage.removeItem('sessionKey');\n        showError('Your session has expired. Please verify your identity again.');\n        return;\n      }\n      throw new Error('Failed to fetch status');\n    }\n    \n    const data = await response.json();\n    renderStatusHistory(data.statusHistory);\n    document.getElementById('statusContainer').classList.remove('hidden');\n  } catch (error) {\n    showError(error.message);\n  } finally {\n    showLoading(false);\n  }\n}\n```\n\n2. Status rendering function:\n```javascript\nfunction renderStatusHistory(statusHistory) {\n  const container = document.getElementById('statusHistory');\n  container.innerHTML = '';\n  \n  if (!statusHistory || statusHistory.length === 0) {\n    container.innerHTML = '<p>No status updates available.</p>';\n    return;\n  }\n  \n  const statusList = document.createElement('ul');\n  statusList.className = 'status-list';\n  \n  statusHistory.forEach(status => {\n    const statusItem = document.createElement('li');\n    statusItem.className = `status-item ${status.status.toLowerCase()}`;\n    \n    const statusDate = new Date(status.timestamp);\n    const formattedDate = statusDate.toLocaleDateString() + ' ' + statusDate.toLocaleTimeString();\n    \n    statusItem.innerHTML = `\n      <div class=\"status-header\">\n        <span class=\"status-label\">${status.status}</span>\n        <span class=\"status-date\">${formattedDate}</span>\n      </div>\n      <div class=\"status-details\">${status.details || ''}</div>\n    `;\n    \n    statusList.appendChild(statusItem);\n  });\n  \n  container.appendChild(statusList);\n}\n```\n\n3. Add a refresh button and function:\n```javascript\nfunction addRefreshButton() {\n  const container = document.getElementById('statusContainer');\n  const refreshButton = document.createElement('button');\n  refreshButton.textContent = 'Refresh Status';\n  refreshButton.className = 'refresh-button';\n  refreshButton.addEventListener('click', fetchStatus);\n  container.insertBefore(refreshButton, container.firstChild.nextSibling);\n}\n\n// Call this in the initApp function\naddRefreshButton();\n```",
+            "status": "done",
+            "testStrategy": "Test status fetching with valid and invalid session keys. Create mock status data to test the rendering function. Verify that the status history displays correctly with different numbers of status items. Test the refresh functionality to ensure it updates the display."
+          },
+          {
+            "id": 4,
+            "title": "Create CSS Styling for the Application",
+            "description": "Develop the styles.css file with responsive design and visual styling for all UI elements.",
+            "dependencies": [
+              "5.1"
+            ],
+            "details": "Create the `/static/styles.css` file with the following styles:\n\n```css\n/* Base styles and reset */\n* {\n  box-sizing: border-box;\n  margin: 0;\n  padding: 0;\n}\n\nbody {\n  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;\n  line-height: 1.6;\n  color: #333;\n  background-color: #f5f5f5;\n  padding: 20px;\n}\n\n.container {\n  max-width: 600px;\n  margin: 0 auto;\n  background-color: white;\n  padding: 30px;\n  border-radius: 8px;\n  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);\n}\n\nh1 {\n  text-align: center;\n  margin-bottom: 30px;\n  color: #2c3e50;\n}\n\n/* Form styles */\n.form-group {\n  margin-bottom: 20px;\n}\n\nlabel {\n  display: block;\n  margin-bottom: 5px;\n  font-weight: 600;\n}\n\ninput {\n  width: 100%;\n  padding: 10px;\n  border: 1px solid #ddd;\n  border-radius: 4px;\n  font-size: 16px;\n}\n\ninput:focus {\n  outline: none;\n  border-color: #3498db;\n  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);\n}\n\nbutton {\n  background-color: #3498db;\n  color: white;\n  border: none;\n  padding: 12px 20px;\n  border-radius: 4px;\n  cursor: pointer;\n  font-size: 16px;\n  width: 100%;\n  transition: background-color 0.3s;\n}\n\nbutton:hover {\n  background-color: #2980b9;\n}\n\n/* Status styles */\n.status-container {\n  margin-top: 30px;\n  border-top: 1px solid #eee;\n  padding-top: 20px;\n}\n\n.status-list {\n  list-style: none;\n}\n\n.status-item {\n  padding: 15px;\n  margin-bottom: 10px;\n  border-radius: 4px;\n  border-left: 4px solid #ddd;\n}\n\n.status-item.pending {\n  background-color: #f9f9f9;\n  border-left-color: #f39c12;\n}\n\n.status-item.approved {\n  background-color: #f0f9f0;\n  border-left-color: #2ecc71;\n}\n\n.status-item.rejected {\n  background-color: #fff0f0;\n  border-left-color: #e74c3c;\n}\n\n.status-header {\n  display: flex;\n  justify-content: space-between;\n  margin-bottom: 5px;\n}\n\n.status-label {\n  font-weight: 600;\n}\n\n.status-date {\n  color: #777;\n  font-size: 14px;\n}\n\n.status-details {\n  font-size: 14px;\n}\n\n/* Utility classes */\n.hidden {\n  display: none;\n}\n\n.error-container {\n  background-color: #ffebee;\n  color: #c62828;\n  padding: 10px;\n  border-radius: 4px;\n  margin-bottom: 20px;\n}\n\n.loading {\n  text-align: center;\n  padding: 20px;\n}\n\n.loading:after {\n  content: '';\n  display: inline-block;\n  width: 30px;\n  height: 30px;\n  border: 3px solid #ddd;\n  border-radius: 50%;\n  border-top-color: #3498db;\n  animation: spin 1s ease-in-out infinite;\n}\n\n@keyframes spin {\n  to { transform: rotate(360deg); }\n}\n\n.refresh-button {\n  margin: 10px 0 20px;\n  background-color: #95a5a6;\n}\n\n.refresh-button:hover {\n  background-color: #7f8c8d;\n}\n\n/* Responsive adjustments */\n@media (max-width: 480px) {\n  .container {\n    padding: 20px;\n  }\n  \n  button {\n    padding: 10px;\n  }\n}\n```",
+            "status": "done",
+            "testStrategy": "Test the CSS by viewing the application in different browsers and screen sizes. Verify that the responsive design works on mobile devices. Check that all UI states (loading, error, status items) display correctly with the applied styles."
+          },
+          {
+            "id": 5,
+            "title": "Implement Session Management and Error Handling",
+            "description": "Add JavaScript functions for managing user sessions, handling errors, and implementing logout functionality.",
+            "dependencies": [
+              "5.2",
+              "5.3"
+            ],
+            "details": "Enhance the `/static/app.js` file with the following session management and error handling features:\n\n1. Session management functions:\n```javascript\nfunction getSessionKey() {\n  return localStorage.getItem('sessionKey');\n}\n\nfunction setSessionKey(key) {\n  localStorage.setItem('sessionKey', key);\n}\n\nfunction clearSession() {\n  localStorage.removeItem('sessionKey');\n  hideStatusContainer();\n  showVerificationForm();\n}\n\nfunction isSessionActive() {\n  return !!getSessionKey();\n}\n```\n\n2. UI state management functions:\n```javascript\nfunction hideStatusContainer() {\n  document.getElementById('statusContainer').classList.add('hidden');\n}\n\nfunction showVerificationForm() {\n  document.getElementById('verificationForm').classList.remove('hidden');\n}\n\nfunction hideVerificationForm() {\n  document.getElementById('verificationForm').classList.add('hidden');\n}\n```\n\n3. Add logout button and functionality:\n```javascript\nfunction addLogoutButton() {\n  const container = document.querySelector('.container');\n  const logoutButton = document.createElement('button');\n  logoutButton.textContent = 'Logout';\n  logoutButton.className = 'logout-button';\n  logoutButton.addEventListener('click', handleLogout);\n  container.appendChild(logoutButton);\n}\n\nfunction handleLogout() {\n  clearSession();\n  showMessage('You have been logged out successfully.');\n}\n\nfunction showMessage(message, isError = false) {\n  const container = isError ? document.getElementById('errorContainer') : document.createElement('div');\n  \n  if (!isError) {\n    container.className = 'message-container';\n    document.querySelector('.container').insertBefore(container, document.querySelector('h1').nextSibling);\n  }\n  \n  container.textContent = message;\n  container.classList.remove('hidden');\n  \n  if (!isError) {\n    setTimeout(() => {\n      container.classList.add('hidden');\n      setTimeout(() => container.remove(), 300);\n    }, 3000);\n  }\n}\n```\n\n4. Enhanced error handling:\n```javascript\nfunction handleApiError(error, response) {\n  if (response && response.status === 401) {\n    clearSession();\n    showError('Your session has expired. Please verify your identity again.');\n    return;\n  }\n  \n  if (response && response.status === 429) {\n    showError('Too many requests. Please try again later.');\n    return;\n  }\n  \n  showError(error.message || 'An unexpected error occurred');\n}\n```\n\n5. Update the initApp function to check for existing sessions:\n```javascript\nfunction initApp() {\n  const form = document.getElementById('verificationForm');\n  form.addEventListener('submit', submitVerification);\n  \n  addLogoutButton();\n  \n  // Check if we already have a session key\n  if (isSessionActive()) {\n    hideVerificationForm();\n    fetchStatus();\n  }\n}\n```\n\n6. Update the submitVerification and fetchStatus functions to use these new utilities:\n```javascript\nasync function submitVerification(event) {\n  event.preventDefault();\n  showLoading(true);\n  hideError();\n  \n  const token = getTokenFromUrl();\n  const zipCode = document.getElementById('zipCode').value;\n  const dob = document.getElementById('dob').value;\n  \n  try {\n    const response = await fetch('/api/verify', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ token, zipCode, dob })\n    });\n    \n    if (!response.ok) {\n      const errorData = await response.json();\n      throw new Error(errorData.message || 'Verification failed');\n    }\n    \n    const data = await response.json();\n    setSessionKey(data.sessionKey);\n    hideVerificationForm();\n    fetchStatus();\n  } catch (error) {\n    handleApiError(error, response);\n  } finally {\n    showLoading(false);\n  }\n}\n```",
+            "status": "done",
+            "testStrategy": "Test session management by creating and clearing sessions. Verify that the UI correctly updates when logging in and out. Test error handling with various error scenarios including 401 unauthorized, 429 too many requests, and general errors. Verify that error messages are displayed correctly and that the session is cleared when appropriate."
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Implement HTTP Handlers",
+        "description": "Create HTTP handlers for the API endpoints and static file serving as specified in the PRD.",
+        "details": "1. Create `/internal/handlers/handlers.go` with the following handler functions:\n   - `WebhookHandler`: Handles POST /webhook/hubspot\n   - `VerifyHandler`: Handles POST /api/verify\n   - `StatusHandler`: Handles GET /api/status\n   - `StaticFileHandler`: Serves embedded static files\n\n2. Implement middleware for:\n   - Logging requests\n   - Recovering from panics\n   - CORS if needed\n\n3. Example handler implementation for verification:\n   ```go\n   func (h *Handlers) VerifyHandler(w http.ResponseWriter, r *http.Request) {\n     var req VerifyRequest\n     if err := json.NewDecoder(r.Body).Decode(&req); err != nil {\n       http.Error(w, \"Invalid request\", http.StatusBadRequest)\n       return\n     }\n     \n     // Decrypt token to get contactId\n     contactId, err := h.crypto.DecryptToken(req.Token)\n     if err != nil {\n       http.Error(w, \"Invalid token\", http.StatusBadRequest)\n       return\n     }\n     \n     // Get contact from HubSpot\n     contact, err := h.hubspot.GetContact(contactId)\n     if err != nil {\n       http.Error(w, \"Error fetching contact\", http.StatusInternalServerError)\n       return\n     }\n     \n     // Verify zip code and DOB with timing-safe comparison\n     if !h.crypto.SecureCompare(req.ZipCode, contact.ZipCode) || \n        !h.crypto.SecureCompare(req.DOB, contact.DOB) {\n       http.Error(w, \"Verification failed\", http.StatusUnauthorized)\n       return\n     }\n     \n     // Generate session key\n     sessionKey, err := h.crypto.GenerateSessionKey()\n     if err != nil {\n       http.Error(w, \"Error generating session\", http.StatusInternalServerError)\n       return\n     }\n     \n     // Store session key with 15-minute expiration\n     expiry := time.Now().Add(15 * time.Minute).Unix()\n     if err := h.db.StoreSessionKey(sessionKey, contactId, expiry); err != nil {\n       http.Error(w, \"Error storing session\", http.StatusInternalServerError)\n       return\n     }\n     \n     // Return session key to client\n     json.NewEncoder(w).Encode(map[string]string{\"sessionKey\": sessionKey})\n   }\n   ```\n\n4. Implement the router in `main.go` to wire up all handlers",
+        "testStrategy": "Write unit tests for each handler using httptest package. Mock dependencies (database, HubSpot client, crypto) to test different scenarios. Test both successful and error cases for each endpoint. Verify that handlers correctly validate input and return appropriate status codes.",
+        "priority": "high",
+        "dependencies": [
+          2,
+          3,
+          4
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create Handler Structure and Interfaces",
+            "description": "Create the base handler structure and interfaces for all HTTP handlers. Define the handler struct with necessary dependencies and implement the constructor function.",
+            "dependencies": [],
+            "details": "Create `/internal/handlers/handlers.go` with:\n1. Define a `Handlers` struct that contains all dependencies (db, hubspot client, crypto service)\n2. Create a constructor function `NewHandlers` that initializes the struct\n3. Define interfaces for dependencies to allow for mocking in tests\n4. Create request/response structs for each endpoint\n\nExample implementation:\n```go\npackage handlers\n\nimport (\n  \"encoding/json\"\n  \"net/http\"\n  \"time\"\n  \n  \"github.com/company/mds-portal/internal/database\"\n  \"github.com/company/mds-portal/internal/hubspot\"\n  \"github.com/company/mds-portal/internal/crypto\"\n)\n\ntype Database interface {\n  StoreSessionKey(key, contactId string, expiry int64) error\n  // Other DB methods\n}\n\ntype HubSpotClient interface {\n  GetContact(contactId string) (*hubspot.Contact, error)\n  // Other HubSpot methods\n}\n\ntype CryptoService interface {\n  DecryptToken(token string) (string, error)\n  SecureCompare(a, b string) bool\n  GenerateSessionKey() (string, error)\n  // Other crypto methods\n}\n\ntype Handlers struct {\n  db       Database\n  hubspot  HubSpotClient\n  crypto   CryptoService\n}\n\nfunc NewHandlers(db Database, hubspot HubSpotClient, crypto CryptoService) *Handlers {\n  return &Handlers{\n    db:      db,\n    hubspot: hubspot,\n    crypto:  crypto,\n  }\n}\n\n// Define request/response structs\ntype VerifyRequest struct {\n  Token   string `json:\"token\"`\n  ZipCode string `json:\"zipCode\"`\n  DOB     string `json:\"dob\"`\n}\n\ntype VerifyResponse struct {\n  SessionKey string `json:\"sessionKey\"`\n}\n```",
+            "status": "done",
+            "testStrategy": "Write unit tests to verify the handler constructor properly initializes the struct with all dependencies. Use mocks for the dependencies to ensure interfaces are correctly defined."
+          },
+          {
+            "id": 2,
+            "title": "Implement VerifyHandler",
+            "description": "Implement the VerifyHandler function that handles POST requests to /api/verify endpoint. This handler will validate user identity using token, zip code, and date of birth.",
+            "dependencies": [
+              "6.1"
+            ],
+            "details": "Implement the VerifyHandler function in `/internal/handlers/verify.go`:\n\n```go\npackage handlers\n\nimport (\n  \"encoding/json\"\n  \"net/http\"\n  \"time\"\n)\n\nfunc (h *Handlers) VerifyHandler(w http.ResponseWriter, r *http.Request) {\n  // Only accept POST requests\n  if r.Method != http.MethodPost {\n    http.Error(w, \"Method not allowed\", http.StatusMethodNotAllowed)\n    return\n  }\n\n  var req VerifyRequest\n  if err := json.NewDecoder(r.Body).Decode(&req); err != nil {\n    http.Error(w, \"Invalid request\", http.StatusBadRequest)\n    return\n  }\n  \n  // Decrypt token to get contactId\n  contactId, err := h.crypto.DecryptToken(req.Token)\n  if err != nil {\n    http.Error(w, \"Invalid token\", http.StatusBadRequest)\n    return\n  }\n  \n  // Get contact from HubSpot\n  contact, err := h.hubspot.GetContact(contactId)\n  if err != nil {\n    http.Error(w, \"Error fetching contact\", http.StatusInternalServerError)\n    return\n  }\n  \n  // Verify zip code and DOB with timing-safe comparison\n  if !h.crypto.SecureCompare(req.ZipCode, contact.ZipCode) || \n     !h.crypto.SecureCompare(req.DOB, contact.DOB) {\n    http.Error(w, \"Verification failed\", http.StatusUnauthorized)\n    return\n  }\n  \n  // Generate session key\n  sessionKey, err := h.crypto.GenerateSessionKey()\n  if err != nil {\n    http.Error(w, \"Error generating session\", http.StatusInternalServerError)\n    return\n  }\n  \n  // Store session key with 15-minute expiration\n  expiry := time.Now().Add(15 * time.Minute).Unix()\n  if err := h.db.StoreSessionKey(sessionKey, contactId, expiry); err != nil {\n    http.Error(w, \"Error storing session\", http.StatusInternalServerError)\n    return\n  }\n  \n  // Return session key to client\n  w.Header().Set(\"Content-Type\", \"application/json\")\n  json.NewEncoder(w).Encode(VerifyResponse{SessionKey: sessionKey})\n}\n```",
+            "status": "done",
+            "testStrategy": "Write unit tests using httptest package to test the VerifyHandler. Create mocks for Database, HubSpotClient, and CryptoService to test various scenarios:\n1. Valid verification with correct token, zip code, and DOB\n2. Invalid token\n3. Error fetching contact\n4. Incorrect zip code or DOB\n5. Error generating or storing session key\n\nVerify appropriate status codes and response bodies for each scenario."
+          },
+          {
+            "id": 3,
+            "title": "Implement WebhookHandler and StatusHandler",
+            "description": "Implement the WebhookHandler for processing HubSpot webhooks and StatusHandler for retrieving contact status information.",
+            "dependencies": [
+              "6.1"
+            ],
+            "details": "Create `/internal/handlers/webhook.go` and `/internal/handlers/status.go` with the following implementations:\n\n```go\n// webhook.go\npackage handlers\n\nimport (\n  \"encoding/json\"\n  \"net/http\"\n  \"time\"\n)\n\ntype WebhookRequest struct {\n  EventId    string                 `json:\"eventId\"`\n  SubscriptionId string             `json:\"subscriptionId\"`\n  PortalId   int                    `json:\"portalId\"`\n  ObjectId   string                 `json:\"objectId\"` // contactId\n  Properties map[string]interface{} `json:\"properties\"`\n}\n\nfunc (h *Handlers) WebhookHandler(w http.ResponseWriter, r *http.Request) {\n  if r.Method != http.MethodPost {\n    http.Error(w, \"Method not allowed\", http.StatusMethodNotAllowed)\n    return\n  }\n  \n  var req WebhookRequest\n  if err := json.NewDecoder(r.Body).Decode(&req); err != nil {\n    http.Error(w, \"Invalid request\", http.StatusBadRequest)\n    return\n  }\n  \n  // Extract status from properties\n  status, ok := req.Properties[\"status\"].(string)\n  if !ok {\n    http.Error(w, \"Status property not found\", http.StatusBadRequest)\n    return\n  }\n  \n  // Store status update in database\n  timestamp := time.Now().Unix()\n  if err := h.db.StoreStatusUpdate(req.ObjectId, status, timestamp); err != nil {\n    http.Error(w, \"Error storing status update\", http.StatusInternalServerError)\n    return\n  }\n  \n  w.WriteHeader(http.StatusOK)\n}\n```\n\n```go\n// status.go\npackage handlers\n\nimport (\n  \"encoding/json\"\n  \"net/http\"\n)\n\ntype StatusResponse struct {\n  Status    string `json:\"status\"`\n  Timestamp int64  `json:\"timestamp\"`\n}\n\nfunc (h *Handlers) StatusHandler(w http.ResponseWriter, r *http.Request) {\n  if r.Method != http.MethodGet {\n    http.Error(w, \"Method not allowed\", http.StatusMethodNotAllowed)\n    return\n  }\n  \n  // Extract session key from Authorization header\n  sessionKey := r.Header.Get(\"Authorization\")\n  if sessionKey == \"\" {\n    http.Error(w, \"Missing authorization\", http.StatusUnauthorized)\n    return\n  }\n  \n  // Validate session key and get contactId\n  contactId, err := h.db.GetContactIdFromSessionKey(sessionKey)\n  if err != nil {\n    http.Error(w, \"Invalid session\", http.StatusUnauthorized)\n    return\n  }\n  \n  // Get latest status from database\n  status, timestamp, err := h.db.GetLatestStatus(contactId)\n  if err != nil {\n    http.Error(w, \"Error fetching status\", http.StatusInternalServerError)\n    return\n  }\n  \n  // Return status information\n  w.Header().Set(\"Content-Type\", \"application/json\")\n  json.NewEncoder(w).Encode(StatusResponse{\n    Status:    status,\n    Timestamp: timestamp,\n  })\n}\n```",
+            "status": "done",
+            "testStrategy": "Write unit tests for both handlers using httptest package:\n\nFor WebhookHandler:\n1. Test with valid webhook payload\n2. Test with missing status property\n3. Test with database error\n\nFor StatusHandler:\n1. Test with valid session key\n2. Test with missing Authorization header\n3. Test with invalid session key\n4. Test with database error when fetching status"
+          },
+          {
+            "id": 4,
+            "title": "Implement StaticFileHandler and Middleware",
+            "description": "Implement the StaticFileHandler for serving embedded static files and create middleware for logging, panic recovery, and CORS.",
+            "dependencies": [
+              "6.1"
+            ],
+            "details": "Create `/internal/handlers/static.go` and `/internal/handlers/middleware.go`:\n\n```go\n// static.go\npackage handlers\n\nimport (\n  \"io/fs\"\n  \"net/http\"\n  \"os\"\n  \"path/filepath\"\n)\n\n// StaticFileHandler returns an http.Handler that serves static files\n// In development mode, it serves from the filesystem\n// In production mode, it serves from embedded files\nfunc (h *Handlers) StaticFileHandler(embeddedFS fs.FS, developmentPath string) http.Handler {\n  // Check if we're in development mode\n  if _, err := os.Stat(developmentPath); err == nil {\n    // Development mode: serve from filesystem\n    return http.FileServer(http.Dir(developmentPath))\n  }\n  \n  // Production mode: serve from embedded filesystem\n  // Strip the \"static\" prefix to get to the root of the embedded files\n  fsys, err := fs.Sub(embeddedFS, \"static\")\n  if err != nil {\n    panic(\"Failed to create sub-filesystem: \" + err.Error())\n  }\n  \n  return http.FileServer(http.FS(fsys))\n}\n```\n\n```go\n// middleware.go\npackage handlers\n\nimport (\n  \"log\"\n  \"net/http\"\n  \"runtime/debug\"\n  \"time\"\n)\n\n// LoggingMiddleware logs request information\nfunc LoggingMiddleware(next http.Handler) http.Handler {\n  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n    start := time.Now()\n    \n    // Call the next handler\n    next.ServeHTTP(w, r)\n    \n    // Log request details\n    log.Printf(\n      \"%s %s %s %s\",\n      r.RemoteAddr,\n      r.Method,\n      r.URL.Path,\n      time.Since(start),\n    )\n  })\n}\n\n// RecoveryMiddleware recovers from panics\nfunc RecoveryMiddleware(next http.Handler) http.Handler {\n  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n    defer func() {\n      if err := recover(); err != nil {\n        log.Printf(\"Panic: %v\\n%s\", err, debug.Stack())\n        http.Error(w, \"Internal Server Error\", http.StatusInternalServerError)\n      }\n    }()\n    \n    next.ServeHTTP(w, r)\n  })\n}\n\n// CORSMiddleware adds CORS headers\nfunc CORSMiddleware(next http.Handler) http.Handler {\n  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n    // Set CORS headers\n    w.Header().Set(\"Access-Control-Allow-Origin\", \"*\")\n    w.Header().Set(\"Access-Control-Allow-Methods\", \"GET, POST, OPTIONS\")\n    w.Header().Set(\"Access-Control-Allow-Headers\", \"Content-Type, Authorization\")\n    \n    // Handle preflight requests\n    if r.Method == http.MethodOptions {\n      w.WriteHeader(http.StatusOK)\n      return\n    }\n    \n    next.ServeHTTP(w, r)\n  })\n}\n```",
+            "status": "done",
+            "testStrategy": "For StaticFileHandler:\n1. Test that it correctly serves files from the filesystem in development mode\n2. Test that it correctly serves files from embedded FS in production mode\n\nFor middleware:\n1. Test that LoggingMiddleware correctly logs request information\n2. Test that RecoveryMiddleware properly recovers from panics\n3. Test that CORSMiddleware adds the correct headers to responses"
+          },
+          {
+            "id": 5,
+            "title": "Implement Router and Wire Up Handlers",
+            "description": "Create the main router in main.go that wires up all handlers and middleware. Ensure all routes are properly configured with the correct HTTP methods and paths.",
+            "dependencies": [
+              "6.1",
+              "6.2",
+              "6.3",
+              "6.4"
+            ],
+            "details": "Update `main.go` to create and configure the router with all handlers and middleware:\n\n```go\npackage main\n\nimport (\n  \"log\"\n  \"net/http\"\n  \"os\"\n  \n  \"github.com/company/mds-portal/internal/database\"\n  \"github.com/company/mds-portal/internal/handlers\"\n  \"github.com/company/mds-portal/internal/hubspot\"\n  \"github.com/company/mds-portal/internal/crypto\"\n  \"github.com/company/mds-portal/internal/static\"\n)\n\nfunc main() {\n  // Initialize dependencies\n  db, err := database.NewDatabase(\"./data/mds.db\")\n  if err != nil {\n    log.Fatalf(\"Failed to initialize database: %v\", err)\n  }\n  \n  hubspotClient := hubspot.NewClient(os.Getenv(\"HUBSPOT_API_KEY\"))\n  cryptoService := crypto.NewService(os.Getenv(\"ENCRYPTION_KEY\"))\n  \n  // Initialize handlers\n  h := handlers.NewHandlers(db, hubspotClient, cryptoService)\n  \n  // Create router (using standard http mux for simplicity)\n  mux := http.NewServeMux()\n  \n  // API routes\n  mux.HandleFunc(\"/api/verify\", h.VerifyHandler)\n  mux.HandleFunc(\"/api/status\", h.StatusHandler)\n  mux.HandleFunc(\"/webhook/hubspot\", h.WebhookHandler)\n  \n  // Static file serving\n  staticHandler := h.StaticFileHandler(static.StaticFiles, \"./static\")\n  mux.Handle(\"/\", http.StripPrefix(\"/\", staticHandler))\n  \n  // Apply middleware (in reverse order)\n  var handler http.Handler = mux\n  handler = handlers.CORSMiddleware(handler)\n  handler = handlers.RecoveryMiddleware(handler)\n  handler = handlers.LoggingMiddleware(handler)\n  \n  // Start server\n  port := os.Getenv(\"PORT\")\n  if port == \"\" {\n    port = \"8080\"\n  }\n  \n  log.Printf(\"Server starting on port %s\", port)\n  if err := http.ListenAndServe(\":\"+port, handler); err != nil {\n    log.Fatalf(\"Server failed: %v\", err)\n  }\n}\n```\n\nAlternatively, if you prefer using a third-party router like gorilla/mux:\n\n```go\n// Using gorilla/mux\nimport (\n  \"github.com/gorilla/mux\"\n  // other imports\n)\n\n// In main function\nrouter := mux.NewRouter()\n\n// API routes\nrouter.HandleFunc(\"/api/verify\", h.VerifyHandler).Methods(\"POST\")\nrouter.HandleFunc(\"/api/status\", h.StatusHandler).Methods(\"GET\")\nrouter.HandleFunc(\"/webhook/hubspot\", h.WebhookHandler).Methods(\"POST\")\n\n// Static file serving\nstaticHandler := h.StaticFileHandler(static.StaticFiles, \"./static\")\nrouter.PathPrefix(\"/\").Handler(http.StripPrefix(\"/\", staticHandler))\n\n// Apply middleware\nvar handler http.Handler = router\n// middleware application as before\n```",
+            "status": "done",
+            "testStrategy": "Write integration tests that verify:\n1. All routes are correctly registered and respond to the appropriate HTTP methods\n2. Middleware is applied in the correct order\n3. Static file serving works for both root path and specific files\n4. API endpoints return correct responses for valid requests\n\nUse httptest.NewServer to create a test server with the configured router and test each endpoint."
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Implement File Embedding",
+        "description": "Set up the Go embed directive to include static frontend assets in the compiled binary.",
+        "details": "1. Create a new file `/internal/static/embed.go` with the following content:\n   ```go\n   package static\n   \n   import \"embed\"\n   \n   //go:embed ../../static/*\n   var StaticFiles embed.FS\n   ```\n\n2. Update the static file handler to use the embedded filesystem:\n   ```go\n   func NewStaticFileHandler(staticFiles embed.FS) http.Handler {\n     fsys, err := fs.Sub(staticFiles, \"static\")\n     if err != nil {\n       log.Fatalf(\"Failed to create sub-filesystem: %v\", err)\n     }\n     return http.FileServer(http.FS(fsys))\n   }\n   ```\n\n3. In `main.go`, wire up the static file handler:\n   ```go\n   staticHandler := handlers.NewStaticFileHandler(static.StaticFiles)\n   mux.Handle(\"/\", staticHandler)\n   ```\n\n4. Add a development mode flag that serves files directly from disk during development:\n   ```go\n   if os.Getenv(\"DEV_MODE\") == \"true\" {\n     log.Println(\"Running in development mode, serving static files from disk\")\n     staticHandler = http.FileServer(http.Dir(\"./static\"))\n   }\n   ```",
+        "testStrategy": "Verify that static files are correctly embedded by building the application and checking that it serves the frontend without needing external files. Test both development mode (serving from disk) and production mode (serving from embedded files).",
+        "priority": "medium",
+        "dependencies": [
+          5,
+          6
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create embed.go file for static file embedding",
+            "description": "Create a new file in the internal/static directory that uses Go's embed directive to include all static frontend assets in the compiled binary.",
+            "dependencies": [],
+            "details": "Create a new file `/internal/static/embed.go` with the following content:\n```go\npackage static\n\nimport \"embed\"\n\n//go:embed ../../static/*\nvar StaticFiles embed.FS\n```\nEnsure the directory structure exists and that the embed directive points to the correct location of static files.",
+            "status": "done",
+            "testStrategy": "Verify that the file compiles without errors. Check that the embed directive correctly references the static files directory."
+          },
+          {
+            "id": 2,
+            "title": "Implement static file handler with embedded filesystem",
+            "description": "Create a handler function that serves static files from the embedded filesystem.",
+            "dependencies": [
+              "7.1"
+            ],
+            "details": "Create or update the file `/internal/handlers/static.go` with a function to create a static file handler:\n```go\npackage handlers\n\nimport (\n  \"embed\"\n  \"io/fs\"\n  \"log\"\n  \"net/http\"\n)\n\nfunc NewStaticFileHandler(staticFiles embed.FS) http.Handler {\n  fsys, err := fs.Sub(staticFiles, \"static\")\n  if err != nil {\n    log.Fatalf(\"Failed to create sub-filesystem: %v\", err)\n  }\n  return http.FileServer(http.FS(fsys))\n}\n```",
+            "status": "done",
+            "testStrategy": "Write a unit test using httptest package to verify the handler correctly serves files from the embedded filesystem."
+          },
+          {
+            "id": 3,
+            "title": "Implement development mode for static file serving",
+            "description": "Add functionality to serve static files directly from disk during development for faster iteration.",
+            "dependencies": [
+              "7.2"
+            ],
+            "details": "Create a function that returns the appropriate static file handler based on whether development mode is enabled:\n```go\npackage handlers\n\nimport (\n  \"embed\"\n  \"log\"\n  \"net/http\"\n  \"os\"\n)\n\nfunc GetStaticFileHandler(staticFiles embed.FS) http.Handler {\n  if os.Getenv(\"DEV_MODE\") == \"true\" {\n    log.Println(\"Running in development mode, serving static files from disk\")\n    return http.FileServer(http.Dir(\"./static\"))\n  }\n  return NewStaticFileHandler(staticFiles)\n}\n```",
+            "status": "done",
+            "testStrategy": "Test both modes by setting and unsetting the DEV_MODE environment variable and verifying that files are served from the correct location in each case."
+          },
+          {
+            "id": 4,
+            "title": "Wire up static file handler in main.go",
+            "description": "Update the main.go file to use the embedded static files and register the static file handler with the HTTP server.",
+            "dependencies": [
+              "7.1",
+              "7.2",
+              "7.3"
+            ],
+            "details": "In `main.go`, import the static package and wire up the static file handler:\n```go\nimport (\n  // other imports\n  \"yourproject/internal/handlers\"\n  \"yourproject/internal/static\"\n)\n\nfunc main() {\n  // other initialization code\n  \n  mux := http.NewServeMux()\n  \n  // Register API handlers\n  \n  // Register static file handler\n  staticHandler := handlers.GetStaticFileHandler(static.StaticFiles)\n  mux.Handle(\"/\", staticHandler)\n  \n  // Start the server\n}\n```",
+            "status": "done",
+            "testStrategy": "Build and run the application to verify that static files are correctly served. Test both with and without DEV_MODE set."
+          },
+          {
+            "id": 5,
+            "title": "Add index.html fallback for SPA routing",
+            "description": "Implement a fallback mechanism to serve index.html for routes that don't match static files, enabling client-side routing for single-page applications.",
+            "dependencies": [
+              "7.4"
+            ],
+            "details": "Create a custom handler that wraps the static file handler to serve index.html for routes that would otherwise 404:\n```go\npackage handlers\n\nimport (\n  \"embed\"\n  \"io/fs\"\n  \"net/http\"\n  \"path/filepath\"\n  \"strings\"\n)\n\nfunc SPAHandler(staticFiles embed.FS, indexPath string) http.Handler {\n  fileServer := GetStaticFileHandler(staticFiles)\n  \n  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n    path := r.URL.Path\n    \n    // Serve API requests normally\n    if strings.HasPrefix(path, \"/api/\") || strings.HasPrefix(path, \"/webhook/\") {\n      http.NotFound(w, r)\n      return\n    }\n    \n    // Try to serve static file\n    fileServer.ServeHTTP(w, r)\n    \n    // If we get here, serve index.html for client-side routing\n    indexHTML, err := staticFiles.ReadFile(filepath.Join(\"static\", indexPath))\n    if err != nil {\n      http.Error(w, \"Internal Server Error\", http.StatusInternalServerError)\n      return\n    }\n    \n    w.Header().Set(\"Content-Type\", \"text/html; charset=utf-8\")\n    w.Write(indexHTML)\n  })\n}\n```\n\nUpdate main.go to use this handler:\n```go\nmux.Handle(\"/\", handlers.SPAHandler(static.StaticFiles, \"index.html\"))\n```",
+            "status": "done",
+            "testStrategy": "Test by requesting various routes that don't exist as static files and verify that index.html is served. Also verify that static files are still served correctly and that API routes return 404 when not found."
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Create Main Application Entry Point",
+        "description": "Implement the main.go file that ties all components together and starts the HTTP server.",
+        "details": "1. Complete the `/cmd/server/main.go` file with:\n   - Environment variable loading\n   - Database initialization\n   - HubSpot client initialization\n   - Crypto utilities initialization\n   - HTTP handlers setup\n   - Server configuration and startup\n\n2. Example implementation:\n   ```go\n   package main\n   \n   import (\n     \"context\"\n     \"log\"\n     \"net/http\"\n     \"os\"\n     \"os/signal\"\n     \"syscall\"\n     \"time\"\n     \n     \"mds-portal/internal/database\"\n     \"mds-portal/internal/handlers\"\n     \"mds-portal/internal/hubspot\"\n     \"mds-portal/internal/crypto\"\n     \"mds-portal/internal/static\"\n   )\n   \n   func main() {\n     // Initialize components\n     db, err := database.New(\"./data.db\")\n     if err != nil {\n       log.Fatalf(\"Failed to initialize database: %v\", err)\n     }\n     defer db.Close()\n     \n     hubspotClient := hubspot.NewClient(os.Getenv(\"HUBSPOT_API_KEY\"))\n     \n     cryptoUtil, err := crypto.New(os.Getenv(\"ENCRYPTION_KEY\"))\n     if err != nil {\n       log.Fatalf(\"Failed to initialize crypto: %v\", err)\n     }\n     \n     // Set up handlers\n     h := handlers.New(db, hubspotClient, cryptoUtil)\n     \n     mux := http.NewServeMux()\n     mux.HandleFunc(\"/webhook/hubspot\", h.WebhookHandler)\n     mux.HandleFunc(\"/api/verify\", h.VerifyHandler)\n     mux.HandleFunc(\"/api/status\", h.StatusHandler)\n     \n     // Set up static file serving\n     staticHandler := handlers.NewStaticFileHandler(static.StaticFiles)\n     mux.Handle(\"/\", staticHandler)\n     \n     // Configure server\n     server := &http.Server{\n       Addr:         \":8080\",\n       Handler:      mux,\n       ReadTimeout:  5 * time.Second,\n       WriteTimeout: 10 * time.Second,\n       IdleTimeout:  120 * time.Second,\n     }\n     \n     // Start server in a goroutine\n     go func() {\n       log.Printf(\"Server starting on %s\", server.Addr)\n       if err := server.ListenAndServe(); err != http.ErrServerClosed {\n         log.Fatalf(\"Server error: %v\", err)\n       }\n     }()\n     \n     // Wait for interrupt signal\n     sigChan := make(chan os.Signal, 1)\n     signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)\n     <-sigChan\n     \n     // Graceful shutdown\n     ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)\n     defer cancel()\n     if err := server.Shutdown(ctx); err != nil {\n       log.Printf(\"Server shutdown error: %v\", err)\n     }\n     log.Println(\"Server stopped gracefully\")\n   }\n   ```",
+        "testStrategy": "Test the main function by running the application and verifying that it starts correctly and responds to requests. Test graceful shutdown by sending interrupt signals. Verify that all components are initialized correctly and that the server handles requests as expected.",
+        "priority": "high",
+        "dependencies": [
+          6,
+          7
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Implement Environment Variable Loading",
+            "description": "Create a function to load and validate required environment variables for the application.",
+            "dependencies": [],
+            "details": "Create a function `loadEnvVars()` that loads essential environment variables like HUBSPOT_API_KEY and ENCRYPTION_KEY. Use the os package to access environment variables. Implement validation to ensure required variables are present and log appropriate error messages. Return a structured config object that can be used throughout the application. Consider using default values for non-critical settings like server port (default to 8080).",
+            "status": "done",
+            "testStrategy": "Test with various environment configurations including missing required variables, valid configurations, and edge cases. Verify that appropriate errors are returned when required variables are missing."
+          },
+          {
+            "id": 2,
+            "title": "Initialize Core Components",
+            "description": "Implement initialization of database, HubSpot client, and crypto utilities with proper error handling.",
+            "dependencies": [
+              "8.1"
+            ],
+            "details": "Create an `initComponents()` function that initializes the database connection using database.New(), the HubSpot client using hubspot.NewClient() with the API key from environment variables, and the crypto utilities using crypto.New() with the encryption key. Implement proper error handling for each initialization step, ensuring resources are properly cleaned up if any initialization fails. Return initialized components as a struct that can be passed to handlers.",
+            "status": "done",
+            "testStrategy": "Test component initialization with both valid and invalid configurations. Verify that errors are properly propagated and that resources are cleaned up when initialization fails."
+          },
+          {
+            "id": 3,
+            "title": "Set Up HTTP Handlers and Routes",
+            "description": "Configure all HTTP routes and connect them to the appropriate handler functions.",
+            "dependencies": [
+              "8.2"
+            ],
+            "details": "Create a `setupRoutes()` function that takes the initialized components and returns a configured http.Handler. Use http.NewServeMux() to create a router. Register all required routes including /webhook/hubspot for the webhook handler, /api/verify for the verification endpoint, /api/status for status checks, and static file serving for the root path. Ensure that the static file handler is properly configured to serve the embedded static files.",
+            "status": "done",
+            "testStrategy": "Test route configuration by making requests to each endpoint and verifying that they are routed to the correct handlers. Test with both valid and invalid paths to ensure proper routing behavior."
+          },
+          {
+            "id": 4,
+            "title": "Implement Server Configuration and Startup",
+            "description": "Configure the HTTP server with appropriate timeouts and start it in a goroutine.",
+            "dependencies": [
+              "8.3"
+            ],
+            "details": "Create a `configureServer()` function that takes the configured handler and returns an http.Server with appropriate timeouts (ReadTimeout: 5s, WriteTimeout: 10s, IdleTimeout: 120s). Start the server in a goroutine using ListenAndServe() and log the startup message. Implement error handling to detect and log server errors, distinguishing between normal shutdown and unexpected errors.",
+            "status": "done",
+            "testStrategy": "Test server configuration by verifying that timeouts are correctly set and that the server starts successfully. Test with both valid and invalid configurations."
+          },
+          {
+            "id": 5,
+            "title": "Implement Graceful Shutdown",
+            "description": "Add signal handling for graceful shutdown of the HTTP server and cleanup of resources.",
+            "dependencies": [
+              "8.4"
+            ],
+            "details": "Set up a signal channel to catch SIGINT and SIGTERM signals. Block on this channel in the main goroutine. When a signal is received, initiate graceful shutdown of the server using Shutdown() with a timeout context (10 seconds). Ensure all resources are properly closed, including the database connection. Log appropriate messages during the shutdown process.",
+            "status": "done",
+            "testStrategy": "Test graceful shutdown by sending interrupt signals to the application and verifying that it shuts down cleanly. Verify that all resources are properly released and that in-flight requests are allowed to complete."
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Create Dockerfile for Deployment",
+        "description": "Create a multi-stage Dockerfile that builds the Go binary and packages it into a minimal container.",
+        "details": "1. Create a `Dockerfile` in the project root with the following content:\n   ```dockerfile\n   # Build stage\n   FROM golang:1.21-alpine AS builder\n   \n   # Install build dependencies\n   RUN apk add --no-cache gcc musl-dev\n   \n   WORKDIR /app\n   \n   # Copy go.mod and go.sum first to leverage Docker cache\n   COPY go.mod go.sum ./\n   RUN go mod download\n   \n   # Copy the rest of the source code\n   COPY . .\n   \n   # Build the application\n   # CGO is required for SQLite\n   RUN CGO_ENABLED=1 GOOS=linux go build -a -ldflags '-extldflags \"-static\" -s -w' -o mds-portal ./cmd/server\n   \n   # Final stage\n   FROM gcr.io/distroless/base-debian11\n   \n   WORKDIR /\n   \n   # Copy the binary from the builder stage\n   COPY --from=builder /app/mds-portal /mds-portal\n   \n   # Create a directory for the SQLite database\n   COPY --from=builder /app/data.db /data.db\n   \n   # Expose the port the server listens on\n   EXPOSE 8080\n   \n   # Run the binary\n   ENTRYPOINT [\"/mds-portal\"]\n   ```\n\n2. Create a `.dockerignore` file to exclude unnecessary files:\n   ```\n   .git\n   .gitignore\n   README.md\n   Dockerfile\n   .dockerignore\n   ```\n\n3. Add a script to build and run the Docker image:\n   ```bash\n   #!/bin/bash\n   docker build -t mds-portal .\n   docker run -p 8080:8080 \\\n     -e HUBSPOT_API_KEY=your_key_here \\\n     -e ENCRYPTION_KEY=your_key_here \\\n     mds-portal\n   ```",
+        "testStrategy": "Build the Docker image and verify that it runs correctly. Check that the final image size is under 20MB as specified in the PRD. Test that the application in the container can connect to the SQLite database and that environment variables are correctly passed to the application.",
+        "priority": "medium",
+        "dependencies": [
+          8
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create basic Dockerfile with multi-stage build",
+            "description": "Create the initial Dockerfile with a multi-stage build process that compiles the Go application and packages it into a minimal container.",
+            "dependencies": [],
+            "details": "Create a `Dockerfile` in the project root with two stages: a build stage using golang:1.21-alpine that installs necessary dependencies (gcc, musl-dev), sets up the workspace, and builds the Go binary with proper flags for static linking. The second stage should use distroless/base-debian11 as a minimal runtime container that only contains the compiled binary.",
+            "status": "done",
+            "testStrategy": "Verify the Dockerfile syntax with 'docker build --no-cache .' and check that it builds without errors. Inspect the layers with 'docker history' to ensure the multi-stage build is working correctly."
+          },
+          {
+            "id": 2,
+            "title": "Optimize Docker build caching",
+            "description": "Implement Docker layer caching optimization by properly ordering COPY commands and dependency installation.",
+            "dependencies": [
+              "9.1"
+            ],
+            "details": "Modify the Dockerfile to first copy only go.mod and go.sum files, then run 'go mod download' to cache dependencies. Only after that, copy the rest of the source code. This ensures that the dependency layer is cached and only rebuilt when dependencies change, not when source code changes.",
+            "status": "done",
+            "testStrategy": "Test the build cache efficiency by making a small change to the source code and rebuilding. Verify that the dependency layers are reused from cache by observing 'Using cache' messages in the build output."
+          },
+          {
+            "id": 3,
+            "title": "Create .dockerignore file",
+            "description": "Create a .dockerignore file to exclude unnecessary files from the Docker build context.",
+            "dependencies": [
+              "9.1"
+            ],
+            "details": "Create a `.dockerignore` file in the project root that excludes version control files, documentation, and other files not needed for building the application. Include at minimum: .git, .gitignore, README.md, Dockerfile, .dockerignore, and any log files or temporary files.",
+            "status": "done",
+            "testStrategy": "Verify the .dockerignore file is working by running 'docker build -t mds-portal .' and checking that the build context size is minimized. You can see the context size in the first line of the build output."
+          },
+          {
+            "id": 4,
+            "title": "Configure environment variables and data persistence",
+            "description": "Set up the Dockerfile to properly handle environment variables and ensure data persistence for the SQLite database.",
+            "dependencies": [
+              "9.1",
+              "9.2"
+            ],
+            "details": "Update the Dockerfile to create a directory for the SQLite database and copy the initial database file if it exists. Add EXPOSE directive for port 8080. Configure the ENTRYPOINT to run the compiled binary. Ensure the container can receive environment variables like HUBSPOT_API_KEY and ENCRYPTION_KEY at runtime.",
+            "status": "done",
+            "testStrategy": "Test that environment variables are correctly passed to the container by running it with '-e' flags and verifying the application can access them. Test data persistence by making changes to the database, stopping and restarting the container, and verifying the changes persist."
+          },
+          {
+            "id": 5,
+            "title": "Create Docker build and run script",
+            "description": "Create a shell script that automates the process of building and running the Docker container with the correct configuration.",
+            "dependencies": [
+              "9.1",
+              "9.2",
+              "9.3",
+              "9.4"
+            ],
+            "details": "Create a shell script named 'docker-run.sh' that builds the Docker image with 'docker build -t mds-portal .' and runs it with the correct port mapping (-p 8080:8080) and environment variables. Make the script executable with 'chmod +x docker-run.sh'. Include comments in the script explaining the purpose of each environment variable and how to customize them.",
+            "status": "done",
+            "testStrategy": "Test the script by running './docker-run.sh' and verifying that it builds the image and starts the container correctly. Test that the application is accessible on port 8080 and that environment variables are correctly passed to the container."
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Implement Fly.io Deployment Configuration",
+        "description": "Create the necessary configuration files for deploying the application to Fly.io with a persistent volume.",
+        "details": "1. Create a `fly.toml` file in the project root:\n   ```toml\n   app = \"mds-portal\"\n   primary_region = \"ord\"\n   \n   [build]\n     dockerfile = \"Dockerfile\"\n   \n   [env]\n     PORT = \"8080\"\n   \n   [http_service]\n     internal_port = 8080\n     force_https = true\n     auto_stop_machines = true\n     auto_start_machines = true\n     min_machines_running = 1\n     processes = [\"app\"]\n   \n   [mounts]\n     source = \"mds_data\"\n     destination = \"/data\"\n   ```\n\n2. Update the Dockerfile to use the mounted volume for the SQLite database:\n   ```dockerfile\n   # In the final stage\n   VOLUME /data\n   # Update the entrypoint to use the mounted volume\n   ENTRYPOINT [\"/mds-portal\", \"-db\", \"/data/data.db\"]\n   ```\n\n3. Update the main.go file to accept a command-line flag for the database path:\n   ```go\n   var dbPath string\n   flag.StringVar(&dbPath, \"db\", \"./data.db\", \"Path to SQLite database file\")\n   flag.Parse()\n   \n   db, err := database.New(dbPath)\n   ```\n\n4. Create a deployment script:\n   ```bash\n   #!/bin/bash\n   \n   # Create the volume if it doesn't exist\n   fly volumes list | grep mds_data || fly volumes create mds_data --size 1\n   \n   # Deploy the application\n   fly deploy \\\n     --env HUBSPOT_API_KEY=your_key_here \\\n     --env ENCRYPTION_KEY=your_key_here\n   ```",
+        "testStrategy": "Test the deployment by running the deployment script and verifying that the application is successfully deployed to Fly.io. Check that the persistent volume is correctly mounted and that the SQLite database is stored on the volume. Verify that the application can be accessed via the Fly.io URL.",
+        "priority": "low",
+        "dependencies": [
+          9
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Create fly.toml Configuration File",
+            "description": "Create the fly.toml configuration file in the project root to define the application settings for Fly.io deployment.",
+            "dependencies": [],
+            "details": "Create a fly.toml file in the project root with the following content:\n\napp = \"mds-portal\"\nprimary_region = \"ord\"\n\n[build]\n  dockerfile = \"Dockerfile\"\n\n[env]\n  PORT = \"8080\"\n\n[http_service]\n  internal_port = 8080\n  force_https = true\n  auto_stop_machines = true\n  auto_start_machines = true\n  min_machines_running = 1\n  processes = [\"app\"]\n\n[mounts]\n  source = \"mds_data\"\n  destination = \"/data\"",
+            "status": "done",
+            "testStrategy": "Validate the fly.toml file syntax using the Fly.io CLI with 'fly validate' command. Ensure all required sections are present and correctly configured."
+          },
+          {
+            "id": 2,
+            "title": "Update Dockerfile for Volume Mounting",
+            "description": "Modify the Dockerfile to properly use the mounted volume for the SQLite database and update the entrypoint to use the correct database path.",
+            "dependencies": [
+              "10.1"
+            ],
+            "details": "Update the Dockerfile with the following changes:\n\n1. Add a VOLUME directive for the data directory:\n   VOLUME /data\n\n2. Update the entrypoint to use the mounted volume for the database:\n   ENTRYPOINT [\"/mds-portal\", \"-db\", \"/data/data.db\"]\n\n3. Ensure the container has appropriate permissions to write to the /data directory.",
+            "status": "done",
+            "testStrategy": "Build the Docker image locally and test that it can be run with a volume mount. Verify that the application correctly uses the database path from the mounted volume."
+          },
+          {
+            "id": 3,
+            "title": "Update main.go to Accept Database Path Flag",
+            "description": "Modify the main.go file to accept a command-line flag for specifying the database path, allowing the application to use the mounted volume.",
+            "dependencies": [
+              "10.2"
+            ],
+            "details": "Update the main.go file to include the following changes:\n\n1. Import the flag package:\n   import \"flag\"\n\n2. Add a command-line flag for the database path:\n   var dbPath string\n   flag.StringVar(&dbPath, \"db\", \"./data.db\", \"Path to SQLite database file\")\n   flag.Parse()\n\n3. Update the database initialization to use the provided path:\n   db, err := database.New(dbPath)",
+            "status": "done",
+            "testStrategy": "Run the application locally with different -db flag values and verify that it correctly uses the specified database path. Test both relative and absolute paths."
+          },
+          {
+            "id": 4,
+            "title": "Create Deployment Script",
+            "description": "Create a bash script to automate the deployment process, including volume creation and environment variable configuration.",
+            "dependencies": [
+              "10.1",
+              "10.2",
+              "10.3"
+            ],
+            "details": "Create a deployment script named deploy.sh in the project root with the following content:\n\n#!/bin/bash\n\n# Create the volume if it doesn't exist\nfly volumes list | grep mds_data || fly volumes create mds_data --size 1\n\n# Deploy the application\nfly deploy \\\n  --env HUBSPOT_API_KEY=your_key_here \\\n  --env ENCRYPTION_KEY=your_key_here\n\n# Make the script executable\nchmod +x deploy.sh",
+            "status": "done",
+            "testStrategy": "Run the script with dry-run mode if available, or test on a staging environment before production deployment. Verify that the volume is created if it doesn't exist and that environment variables are correctly passed to the deployment."
+          },
+          {
+            "id": 5,
+            "title": "Document Deployment Process",
+            "description": "Create documentation for the deployment process, including prerequisites, environment variables, and troubleshooting steps.",
+            "dependencies": [
+              "10.4"
+            ],
+            "details": "Create a DEPLOYMENT.md file in the project root with the following sections:\n\n1. Prerequisites:\n   - Fly.io CLI installed and authenticated\n   - Required environment variables (HUBSPOT_API_KEY, ENCRYPTION_KEY)\n\n2. Deployment Steps:\n   - Manual deployment instructions\n   - Using the deployment script\n   - Verifying successful deployment\n\n3. Volume Management:\n   - Creating and managing the persistent volume\n   - Backing up the database\n\n4. Troubleshooting:\n   - Common deployment issues and solutions\n   - How to check logs and debug deployment problems",
+            "status": "done",
+            "testStrategy": "Have another team member follow the documentation to deploy the application to verify its clarity and completeness. Update the documentation based on feedback."
+          }
+        ]
+      }
+    ],
+    "metadata": {
+      "created": "2025-08-06T22:05:51.134Z",
+      "updated": "2025-08-06T23:29:54.719Z",
+      "description": "Tasks for master context"
+    }
+  }
+}

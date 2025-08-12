@@ -1,0 +1,56 @@
+# Fly.io Configuration for MDS Portal
+# App configuration
+app = "mds-portal"
+primary_region = "ord"
+kill_signal = "SIGTERM"
+kill_timeout = "15s"
+
+# Build configuration
+[build]
+  dockerfile = "Dockerfile"
+
+# Environment variables
+[env]
+  PORT = "8080"
+  DATABASE_PATH = "/app/data/mds-portal.db"
+
+# HTTP service configuration
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+  
+  # Health check configuration
+  [http_service.checks]
+    [http_service.checks.health]
+      grace_period = "10s"
+      interval = "30s"
+      method = "GET"
+      timeout = "5s"
+      path = "/health"
+
+# Volume mounts for data persistence
+[mounts]
+  source = "mds_data"
+  destination = "/app/data"
+
+# Machine configuration
+[vm]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1
+
+# Deploy configuration
+[deploy]
+  release_command = "/app/mds-portal -healthcheck"
+
+# Console configuration for debugging
+[console]
+  cmd = "/app/mds-portal"
+
+# Optional: Fly.io specific configurations
+[experimental]
+  auto_rollback = true

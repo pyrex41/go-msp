@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicare Status Portal - Verification</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <div class="logo">
+                <h1>Medicare Status Portal</h1>
+            </div>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="#verification">Verification</a></li>
+                    <li><a href="#status">Status</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-content">
+                <h2>Medicare Status Verification</h2>
+                <p>Verify your Medicare status securely using your verification token</p>
+            </div>
+        </section>
+
+        <!-- Error Messages Container -->
+        <div id="error-container" class="error-container" style="display: none;"></div>
+
+        <!-- Test Mode Section (DEV MODE ONLY) -->
+        <section id="test-mode" class="test-mode-section" style="display: none;">
+            <div class="container">
+                <div class="test-mode-warning">
+                    <h3>🧪 Test Mode - Generate Token</h3>
+                    <p>Development mode only - Generate a verification token by email</p>
+                </div>
+                <div class="form">
+                    <form id="test-token-form">
+                        <div class="form-group">
+                            <label for="test-email">Email Address</label>
+                            <input 
+                                type="email" 
+                                id="test-email" 
+                                name="email" 
+                                placeholder="contact@example.com" 
+                                required
+                            >
+                            <small class="form-help">Enter the email of a HubSpot contact</small>
+                        </div>
+                        <button type="submit" class="submit-button" id="generate-token-button">
+                            <span class="button-text">Generate Token</span>
+                            <div class="loading-spinner" style="display: none;"></div>
+                        </button>
+                    </form>
+                </div>
+                <!-- Generated Token Display -->
+                <div id="generated-token-display" class="generated-token" style="display: none;">
+                    <h4>Generated Token</h4>
+                    <div class="token-url" id="token-url"></div>
+                    <div class="button-group">
+                        <button id="use-token-button" class="submit-button">Use This Token</button>
+                        <button id="save-to-hubspot-button" class="submit-button secondary">
+                            <span class="button-text">Save Token to HubSpot</span>
+                            <div class="loading-spinner" style="display: none;"></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Verification Section -->
+        <section id="verification" class="verification-section">
+            <div class="container">
+                <h3>Identity Verification</h3>
+                
+                <!-- Token Display -->
+                <div class="token-display" id="token-display" style="display: none;">
+                    <h4>Verification Token</h4>
+                    <div class="token-value" id="token-value"></div>
+                    <p class="token-info">This encrypted token was provided to verify your identity</p>
+                </div>
+
+                <!-- Verification Form -->
+                <div class="form">
+                    <form id="verification-form">
+                        <div class="form-group">
+                            <label for="zip-code">ZIP Code</label>
+                            <input 
+                                type="text" 
+                                id="zip-code" 
+                                name="zipCode" 
+                                placeholder="12345" 
+                                maxlength="5" 
+                                pattern="\d{5}" 
+                                required
+                            >
+                            <small class="form-help">Enter your 5-digit ZIP code</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="date-of-birth">Date of Birth</label>
+                            <input 
+                                type="date" 
+                                id="date-of-birth" 
+                                name="dateOfBirth" 
+                                required
+                                max=""
+                            >
+                            <small class="form-help">Must match your Medicare records</small>
+                        </div>
+                        
+                        <button type="submit" class="submit-button" id="verify-button">
+                            <span class="button-text">Verify Identity</span>
+                            <div class="loading-spinner" style="display: none;"></div>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Status History Section (Initially Hidden) -->
+        <section id="status-section" class="status-section" style="display: none;">
+            <div class="container">
+                <h3>Medicare Status History</h3>
+                
+                <!-- Session Info -->
+                <div class="session-info" id="session-info">
+                    <div class="session-timer">
+                        <span class="session-label">Session expires in:</span>
+                        <span class="session-countdown" id="session-countdown">15:00</span>
+                    </div>
+                    <div class="auto-refresh">
+                        <span class="refresh-label">Auto-refresh:</span>
+                        <span class="refresh-countdown" id="refresh-countdown">30s</span>
+                    </div>
+                </div>
+
+                <!-- Status History Table -->
+                <div class="status-history" id="status-history">
+                    <div class="loading-message" id="status-loading">
+                        <div class="loading-spinner"></div>
+                        <span>Loading status history...</span>
+                    </div>
+                    
+                    <div class="status-table-container" id="status-table-container" style="display: none;">
+                        <table class="status-table" id="status-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Plan</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="status-table-body">
+                                <!-- Dynamic content will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="no-status-message" id="no-status-message" style="display: none;">
+                        <p>No status history found for your Medicare account.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 Medicare Status Portal. All rights reserved.</p>
+            <p>This is a secure portal for Medicare status verification</p>
+        </div>
+    </footer>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
